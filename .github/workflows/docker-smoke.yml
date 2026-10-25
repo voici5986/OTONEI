@@ -1,0 +1,85 @@
+name: Container Smoke
+
+on:
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - conf/**
+      - src/**
+      - public/**
+      - index.html
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .node-version
+      - tsconfig.json
+      - jsconfig.json
+      - vite.config.mjs
+      - scripts/responsiveMedia.mjs
+      - scripts/smoke-container.mjs
+      - .github/workflows/docker-smoke.yml
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - conf/**
+      - src/**
+      - public/**
+      - index.html
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .node-version
+      - tsconfig.json
+      - jsconfig.json
+      - vite.config.mjs
+      - scripts/responsiveMedia.mjs
+      - scripts/smoke-container.mjs
+      - .github/workflows/docker-smoke.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: container-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Read Node version
+        id: runtime
+        shell: bash
+        run: echo "node_version=$(tr -d '\r\n' < .node-version)" >> "$GITHUB_OUTPUT"
+
+      - name: Build local amd64 image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: false
+          load: true
+          pull: true
+          platforms: linux/amd64
+          tags: otonei-ci:${{ github.run_id }}
+          build-args: NODE_VERSION=${{ steps.runtime.outputs.node_version }}
+          cache-from: type=gha,scope=container-smoke
+          # PRs may read the default branch cache; only main writes it.
+          cache-to: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && 'type=gha,mode=max,scope=container-smoke' || '' }}
+
+      - name: Check container startup and HTTP responses
+        env:
+          OTONEI_SMOKE_IMAGE: otonei-ci:${{ github.run_id }}
+        run: node scripts/smoke-container.mjs

@@ -200,6 +200,13 @@ CI 会执行：
 
 Firestore 规则与依赖、工具链变更另跑 Java 21 模拟器验证，命令为 `pnpm test:rules`；配置与手动部署选项见 [Firebase 指南](docs/guides/FIREBASE_SETUP.md)。
 
+容器相关源码或配置变更会运行单架构 Container Smoke：只构建本地镜像，检查 Nginx 配置、首页、静态资源、安全头和路由回退。安装 Docker 后也可手动执行：
+
+```sh
+docker build --tag otonei-smoke .
+pnpm test:container otonei-smoke
+```
+
 Dependabot 每周检查 GitHub Actions 与 Docker 基础镜像更新，更新通过 PR 审核，不自动合并。Node 主版本仍由 `.node-version` 与 `engines.node` 约束。
 
 Oxlint/Oxfmt 现在是正式质量门禁；ESLint/Prettier 配置和依赖已移除。

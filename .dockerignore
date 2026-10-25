@@ -3,9 +3,12 @@ build
 dist
 dev-dist
 .pnpm-store
+.cache
 .git
 .github
 coverage
+playwright-report
+test-results
 .env
 .env.local
 *.log

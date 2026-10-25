@@ -31,6 +31,7 @@
     "test:e2e": "node scripts/run-browser-e2e.mjs",
     "test:e2e:pwa": "node scripts/run-pwa-e2e.mjs",
     "test:e2e:all": "node scripts/run-all-browser-e2e.mjs",
+    "test:container": "node scripts/smoke-container.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "check:toolchain": "node scripts/check-toolchain.mjs",
     "lint:ox": "oxlint .",
