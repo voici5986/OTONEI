@@ -189,6 +189,7 @@ CI 会执行：
 - `pnpm run format:check`
 - `pnpm run lint`
 - `pnpm run lint:css`
+- `pnpm run lint:workflows`（固定 actionlint 版本并校验下载包 SHA-256；首次运行需要联网和 `tar`）
 - `pnpm run typecheck`
 - `pnpm run test:coverage`
 - `pnpm run build`
@@ -198,6 +199,8 @@ CI 会执行：
 `test:e2e` 和 `test:e2e:pwa` 仍可独立运行，各自重新构建。测试产物分别写入 `test-results/chromium/`、`test-results/pwa/`，CI HTML 报告分别位于 `playwright-report/chromium/`、`playwright-report/pwa/`。
 
 Firestore 规则与依赖、工具链变更另跑 Java 21 模拟器验证，命令为 `pnpm test:rules`；配置与手动部署选项见 [Firebase 指南](docs/guides/FIREBASE_SETUP.md)。
+
+Dependabot 每周检查 GitHub Actions 与 Docker 基础镜像更新，更新通过 PR 审核，不自动合并。Node 主版本仍由 `.node-version` 与 `engines.node` 约束。
 
 Oxlint/Oxfmt 现在是正式质量门禁；ESLint/Prettier 配置和依赖已移除。
 `format:check` 遵循 Oxfmt 和 `.gitignore` 规则，自动跳过依赖、构建产物和覆盖率目录。
