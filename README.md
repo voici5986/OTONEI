@@ -73,6 +73,7 @@ pnpm run test:coverage
 pnpm run typecheck
 pnpm run test:e2e
 pnpm run test:e2e:pwa
+pnpm run test:e2e:all
 pnpm run build
 pnpm run serve
 ```
@@ -184,14 +185,17 @@ docs/           设计规范、指南与参考文档
 
 CI 会执行：
 
+- `pnpm run check:toolchain`
 - `pnpm run format:check`
 - `pnpm run lint`
+- `pnpm run lint:css`
 - `pnpm run typecheck`
 - `pnpm run test:coverage`
 - `pnpm run build`
-- `pnpm run test:e2e`（Chromium，固定 API fixture，屏蔽 Service Worker）
-- `pnpm run test:e2e:pwa`（生产构建，独立 Chromium 离线验证）
+- `pnpm run test:e2e:all`（仅构建一次隔离 Firebase 环境变量的生产资源，依次执行普通 Chromium 与 PWA 离线全套测试；每套使用新预览服务器，任一步失败立即停止）
 - `pnpm audit --prod`
+
+`test:e2e` 和 `test:e2e:pwa` 仍可独立运行，各自重新构建。测试产物分别写入 `test-results/chromium/`、`test-results/pwa/`，CI HTML 报告分别位于 `playwright-report/chromium/`、`playwright-report/pwa/`。
 
 Firestore 规则与依赖、工具链变更另跑 Java 21 模拟器验证，命令为 `pnpm test:rules`；配置与手动部署选项见 [Firebase 指南](docs/guides/FIREBASE_SETUP.md)。
 
