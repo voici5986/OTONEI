@@ -8,7 +8,7 @@ import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 
 const rules = await readFile(new URL('../firestore.rules', import.meta.url), 'utf8');
 const testEnv = await initializeTestEnvironment({
-  projectId: 'otonei-rules-test',
+  projectId: 'demo-otonei-rules-test',
   firestore: { rules },
 });
 

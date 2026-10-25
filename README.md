@@ -193,6 +193,8 @@ CI 会执行：
 - `pnpm run test:e2e:pwa`（生产构建，独立 Chromium 离线验证）
 - `pnpm audit --prod`
 
+Firestore 规则与依赖、工具链变更另跑 Java 21 模拟器验证，命令为 `pnpm test:rules`；配置与手动部署选项见 [Firebase 指南](docs/guides/FIREBASE_SETUP.md)。
+
 Oxlint/Oxfmt 现在是正式质量门禁；ESLint/Prettier 配置和依赖已移除。
 `format:check` 遵循 Oxfmt 和 `.gitignore` 规则，自动跳过依赖、构建产物和覆盖率目录。
 

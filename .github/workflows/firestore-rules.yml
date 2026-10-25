@@ -5,6 +5,10 @@ on:
     paths:
       - firestore.rules
       - firebase.json
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .node-version
       - scripts/test-firestore-rules.mjs
       - .github/workflows/firestore-rules.yml
   push:
@@ -13,9 +17,19 @@ on:
     paths:
       - firestore.rules
       - firebase.json
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .node-version
       - scripts/test-firestore-rules.mjs
       - .github/workflows/firestore-rules.yml
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy Firestore rules to the configured project (main only)
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -23,14 +37,6 @@ permissions:
 concurrency:
   group: firestore-rules-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-
-env:
-  FIREBASE_TOOLS_VERSION: '15.34.1'
-  FIREBASE_RULES_TESTING_VERSION: '6.0.0'
-  # 必须与 package.json#dependencies.firebase 解析出的大版本一致：
-  # @firebase/rules-unit-testing 的 peer 会按 firebase 大版本卡死，
-  # 这里独立 npm install，不与 pnpm-lock.yaml 联动，升 firebase 时要同步改。
-  FIREBASE_SDK_VERSION: '13.1.0'
 
 jobs:
   validate:
@@ -46,33 +52,42 @@ jobs:
         uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: Setup pnpm and Node.js
+        uses: pnpm/setup@a0881977cd8ea73b1ed212236c99ca10dcc80cf4 # v3.1.1
         with:
-          # @firebase/rules-unit-testing@6 要求 node >= 24.12。取 .node-version，
-          # 与 deploy job、项目 engines (>=26 <27) 共用同一个版本来源
+          version: '>=12 <13'
+          runtime: node
           node-version-file: .node-version
+          cache: true
+          install: false
+          require-lockfile: true
 
-      - name: Install Firestore rules behavior test dependencies
-        run: >-
-          npm install --no-save --no-package-lock --ignore-scripts
-          "@firebase/rules-unit-testing@${FIREBASE_RULES_TESTING_VERSION}"
-          "firebase@${FIREBASE_SDK_VERSION}"
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       # 模拟器启动同时覆盖规则语法，脚本再覆盖关键 allow/deny 场景。
       - name: Test Firestore rules behavior
-        run: >-
-          npx --yes "firebase-tools@${FIREBASE_TOOLS_VERSION}"
-          emulators:exec --only firestore
-          "node scripts/test-firestore-rules.mjs"
+        run: pnpm test:rules
+
+      - name: Upload Firestore diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: firestore-diagnostics-${{ github.run_id }}
+          path: |
+            firebase-debug.log
+            firestore-debug.log
+            ui-debug.log
+          if-no-files-found: ignore
+          retention-days: 7
 
   deploy:
     needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy == true && github.ref == 'refs/heads/main'
     env:
       FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
       FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
@@ -82,21 +97,28 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: Setup pnpm and Node.js
+        uses: pnpm/setup@a0881977cd8ea73b1ed212236c99ca10dcc80cf4 # v3.1.1
         with:
-          # 与 ci.yml / main.yml 一样取 .node-version，避免同一文件里两个 job
-          # 各写一个版本号。main.yml 会断言 .node-version 匹配 ^26。
+          version: '>=12 <13'
+          runtime: node
           node-version-file: .node-version
+          cache: true
+          install: false
+          require-lockfile: true
 
-      - name: Skip deploy when Firebase credentials are missing
+      - name: Require Firebase deployment credentials
         if: env.FIREBASE_PROJECT_ID == '' || env.FIREBASE_TOKEN == ''
-        run: echo "Firebase credentials are not configured; skipping Firestore rules deployment."
+        run: |
+          echo "::error::Explicit Firestore deployment requires FIREBASE_PROJECT_ID and FIREBASE_TOKEN secrets."
+          exit 1
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Deploy Firestore rules
-        if: env.FIREBASE_PROJECT_ID != '' && env.FIREBASE_TOKEN != ''
         run: >-
-          npx --yes "firebase-tools@${FIREBASE_TOOLS_VERSION}"
+          pnpm exec firebase
           deploy --only firestore:rules
           --project "$FIREBASE_PROJECT_ID"
           --token "$FIREBASE_TOKEN"

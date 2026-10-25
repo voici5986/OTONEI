@@ -2,10 +2,12 @@ allowBuilds:
   '@firebase/util': false
   esbuild: false
   protobufjs: false
+  re2: false
 ignoredBuiltDependencies:
   - '@firebase/util'
   - esbuild
   - protobufjs
+  - re2
 minimumReleaseAgeExclude:
   - vite@8.1.2
   - '@firebase/firestore@4.19.0'

@@ -48,7 +48,16 @@
 - **规则先上线是安全的**：新客户端遇到尚未升级的旧文档时，规则允许它补上版本字段。
 - **客户端先上线不安全**：旧客户端遇到已升级的文档时，写入会被规则明确拒绝（不是静默降级），用户需要刷新到新版客户端才能继续同步。
 
-本地可用 Firestore Emulator 跑 `scripts/test-firestore-rules.mjs` 验证规则（见 `.github/workflows/firestore-rules.yml`）。该工作流只覆盖模拟器，真实云端的部署与多设备同步仍需单独验收。
+本地规则验证需要 Java 21、仓库 `.node-version` 指定的 Node 26 和 pnpm 12：
+
+```sh
+pnpm install --frozen-lockfile
+pnpm test:rules
+```
+
+`test:rules` 使用锁文件中的 Firebase CLI 和规则测试依赖，启动 Firestore Emulator 并运行 `scripts/test-firestore-rules.mjs`。测试项目固定为 `demo-otonei-rules-test`，不需要 Firebase 凭证或真实云端项目。
+
+`.github/workflows/firestore-rules.yml` 在相关 PR、main 推送和手动运行时验证规则。手动运行默认仅验证；只有在 main 分支手动勾选 `deploy`，且验证成功后，才会使用 `FIREBASE_PROJECT_ID` 和 `FIREBASE_TOKEN` secrets 部署规则。显式请求部署但缺少凭证时，部署任务会失败。模拟器验证不代表真实云端部署与多设备同步已经验收。
 
 ### 6. 设置环境变量
 
