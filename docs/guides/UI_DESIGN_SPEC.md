@@ -1,9 +1,9 @@
 # OTONEI UI 设计规范
 
-最近复核：2026-10-07
+最近源码复核：2026-10-27（文档复核，不代表全站浏览器验收）
 适用范围：`src/` 下所有界面代码（`.css` / `.jsx` / `.tsx`）
 
-本文是 OTONEI 界面视觉与交互的**权威规范**。冲突时以本文为准。
+本文规定 OTONEI 界面视觉与交互的设计约束；运行事实、令牌值与实现路径以对应源码为准。发现冲突时先区分设计目标与实现偏离，再同步修正文档或代码，不能用文档证明实现已达标。
 
 ## 0. 文档定位
 
@@ -17,7 +17,7 @@
 | 原语层 | `src/styles/primitives.css` | 按钮、图标按钮、操作组的共享实现                     |
 | 规范层 | 本文                        | 令牌的**语义与使用规则**、组件形态要求、禁止事项     |
 
-本文只定义"什么场景用什么令牌"和"什么不允许做"。**具体数值一律以 `theme.css` 为准**，本文不重复维护数值副本，只标注目标值。改数值改令牌，不改本文。
+本文定义令牌语义、组件形态和禁止事项。表中的数值帮助理解设计尺度，**实际令牌值以 `theme.css` 为准**；调整值时检查受影响组件和本文的目标约束。响应式边界以 `src/config/responsive.mjs` 与对应 CSS 为准。
 
 ### 取代关系
 
@@ -54,7 +54,7 @@
 
 唯一例外：`theme.css` 中 `:root` 块内的 `--*` 变量定义，以及 `index.html` 首屏 Loading 的内联样式（CSS 变量加载前必须生效）。
 
-组件类已于 2026-09-19 从 `theme.css` 迁至 `src/styles/components.css`。所以这个例外现在是**语义豁免**——令牌定义本身就需要字面量色值，而不是"整文件放行"的历史包袱。
+组件类位于 `src/styles/components.css`，与其他组件层一样受检；令牌定义的字面量豁免不适用于组件样式。
 
 ### 1.2 能用间距和背景色解决的层级，不加边框和阴影
 
@@ -175,8 +175,6 @@
 }
 ```
 
-2026-09-19 已修正：`theme.css` 新增 `--color-on-solid: #ffffff`，`.ui-button--primary`（原错误写法）、`.search-submit-btn`、`.btn-primary-custom`、`.btn-primary-auth`、`.toast-info-custom`、`.progress-bar-custom`、`.play-pause-button`、`.btn-primary`、`.btn-outline-primary:hover` 都已改为引用它。
-
 **命名说明**：这个令牌一度叫 `--color-on-primary`，但它实际服务的不只是主色表面（还有 accent / danger / info / 深色底），名字会误导，因此改名为 `--color-on-solid`。**不要再为这些表面各加一个同值的 `on-*` 令牌**——那正是 §5 里 `--border-radius-md` / `-lg` 同值的老问题。
 
 ---
@@ -195,9 +193,7 @@ MiSans 可变字体（`font-weight: 100 900`），单文件 `public/MiSansVF.wof
 
 ### 3.2 字号梯度
 
-目标为 7 档。标准字号现在由 7 个令牌承载；仍保留的 14 个字面量值属于特殊标题、播放器状态或历史一次性样式，改动相关组件时继续归入梯度。
-
-口径：统计 `font-size` 属性的字面量值，排除 `var(--font-size-*)` 引用；当前剩余值主要是 0.7/0.85/0.9/1.1/1.2/1.4rem、13/15/22/28/40/48px 等特殊场景。新增正文、标题和标签必须优先引用下表令牌。
+标准字号使用下表令牌；特殊标题、播放器状态和历史一次性样式在改动时逐步归入梯度。
 
 | 令牌               | 目标值            | 场景                           |
 | :----------------- | :---------------- | :----------------------------- |
@@ -212,7 +208,7 @@ MiSans 可变字体（`font-weight: 100 900`），单文件 `public/MiSansVF.wof
 补充规则：
 
 - 单位统一用 `rem`。历史遗留的 `px` 字号在改动该处样式时顺手转换。
-- 14px 是主力字号，占现有使用量的一半以上。新增文本先考虑 14px。
+- 新增正文、列表项和按钮文字先考虑 `--font-size-sm`。
 - 超过 32px 的字号（现状有 40px、48px）仅用于插画级元素，如空状态图标、旋转提示，不属于排版层级。
 - `src/styles/utilities.css` 的 Reboot 兼容层保留 `h1` 的 2.5rem 与 `h3` 的 1.75rem，这是替代 Bootstrap 默认标题基线的框架兼容值；业务组件新增标题仍优先使用令牌。
 
@@ -243,9 +239,7 @@ MiSans 可变字体（`font-weight: 100 900`），单文件 `public/MiSansVF.wof
 
 ### 4.1 4px 基准网格
 
-所有间距必须是 4 的倍数。当前仍有 10 种网格外值，主要集中在 10px、6px 和组件专用微调；改动相关样式时归正。
-
-口径：统计 `padding` / `margin` / `gap` 及其分支属性中的 px 字面量（含 `calc()` 内），范围为 `src/` 下全部 CSS 文件。标准 4/8/12/16/24/32/48px 已由间距令牌承载；剩余 10px、6px 及组件专用值仍作为后续归正候选。
+所有间距以 4px 网格为基础。组件专用微调与历史网格外值，在改动相关样式时检查是否可用已有令牌替代。
 
 ### 4.2 间距令牌
 
@@ -259,7 +253,7 @@ MiSans 可变字体（`font-weight: 100 900`），单文件 `public/MiSansVF.wof
 | `--spacing-xl`      | `2rem` (32px)    | 页面大区块分隔             |
 | `--spacing-2xl`     | `3rem` (48px)    | 桌面端内容区左右留白       |
 
-12px 和 48px 曾是当前高频使用但无令牌的两个值；本轮已补齐对应令牌，并接入列表项与桌面内容区的主要调用方。剩余网格外值属于组件专用或历史兼容样式，改动相关组件时继续归正。
+网格外值属于组件专用或历史兼容样式，改动相关组件时继续归正。
 
 ### 4.3 使用规则
 
@@ -293,7 +287,7 @@ MiSans 可变字体（`font-weight: 100 900`），单文件 `public/MiSansVF.wof
 
 ### 6.1 默认无阴影
 
-卡片、列表项、平面容器**不使用投影**。这是刻意设计，不是遗漏。（原先用一个 `--card-shadow: none` 令牌表达这条规则，但它零引用、约束不了任何东西，已于 2026-09-19 删除。）
+卡片、列表项、平面容器**不使用投影**。这是刻意设计，不是遗漏。
 
 区分层级靠背景色和间距（见原则 1.2）。
 
@@ -314,7 +308,7 @@ MiSans 可变字体（`font-weight: 100 900`），单文件 `public/MiSansVF.wof
 - 用 `filter: drop-shadow` 替代 `box-shadow`
 - 自定义阴影值（必须走令牌）
 
-现状 `App.css` 中 `.music-card:hover` 已正确设置为 `box-shadow: none; transform: none`，这是目标状态，新增组件照此办理。
+现状 `src/styles/App.css` 中 `.music-card:hover` 已正确设置为 `box-shadow: none; transform: none`，这是目标状态，新增组件照此办理。
 
 ---
 
@@ -328,12 +322,7 @@ MiSans 可变字体（`font-weight: 100 900`），单文件 `public/MiSansVF.wof
 | `--duration-base` | `0.2s`  | 状态切换、淡入淡出         |
 | `--duration-slow` | `0.3s`  | 进出场、布局变化、页面切换 |
 
-现状使用了 12 种时长，交互反馈收敛到上述 3 档：
-
-- 交互反馈 7 种：0.1 / 0.12 / 0.15 / 0.2 / 0.3 / 0.4 / 0.5s
-- 加载与装饰动画 5 种：0.6 / 0.8 / 1.5 / 2 / 4s（spinner、shimmer、呼吸动画）
-
-口径：统计 `transition` / `animation` / `animation-duration` / `animation-delay` 中出现的时间值，范围 `src/` 下全部 CSS 文件，共 94 处，无 ms 单位写法。
+上表为待收敛目标，`--duration-*` 尚未定义，不能直接引用。当前实现使用 `--transition-fast` / `--transition-normal` / `--control-transition` 及组件专用动画；新增目标令牌应先补充 `theme.css`。
 
 超过 0.3s 的交互反馈会让人感觉迟钝。加载类动画（spinner、骨架屏 shimmer）不受此限。
 
@@ -344,7 +333,7 @@ MiSans 可变字体（`font-weight: 100 900`），单文件 `public/MiSansVF.wof
 | `--ease-standard`   | `ease-out`                     | 大多数状态变化       |
 | `--ease-emphasized` | `cubic-bezier(0.4, 0, 0.2, 1)` | 布局变化、大元素进出 |
 
-现状有 2 条自定义 `ease-*` 曲线（`--ease-in-out` / `--ease-out-circ`）。`--ease-out-back` 本轮因唯一引用已移除；原为 5 条的另外两条（`--ease-in-back` / `--ease-in-circ`）已于 2026-09-19 删除。
+上表为目标命名，尚未定义。当前可用曲线是 `--ease-in-out` / `--ease-out-circ`；迁移前不得引用未定义令牌。
 
 ### 7.3 禁止
 
@@ -354,7 +343,7 @@ MiSans 可变字体（`font-weight: 100 900`），单文件 `public/MiSansVF.wof
 
 ### 7.4 必须响应动效偏好
 
-2026-09-19 已补齐：兜底加在 `index.css` 末尾，使用更高特异性覆盖组件层的 `transition: ... !important`，并覆盖元素与伪元素的动画延时、过渡延时。
+全局兜底位于 `index.css` 末尾，使用更高特异性覆盖组件层的 `transition: ... !important`，并覆盖元素与伪元素的动画延时、过渡延时。
 
 ```css
 @media (prefers-reduced-motion: reduce) {
@@ -392,9 +381,7 @@ MiSans 可变字体（`font-weight: 100 900`），单文件 `public/MiSansVF.wof
 
 ### 9.1 断点
 
-目标为 3 个。现状的媒体查询里出现了 7 种断点数值。
-
-历史口径（2026-09-20）：统计全部 `@media` 中 `max-width` / `min-width` 的数值（含 `theme.css`），共 22 条宽度媒体查询、23 个数值出现。导航壳已与 `lg` 工具类统一到 992px。
+导航壳与播放器有独立的布局边界；不要把设备检测、导航切换和播放器视图合并成同一个判断。
 
 `src/config/responsive.mjs` 集中定义视口 `md` 断点；JS 直接引用，CSS 使用命名媒体条件，由 Vite 的本地 PostCSS 插件在开发和构建时展开。`--viewport-md-up` 为 `>= md`，`--viewport-md-down` 为 `<= md`；存量 `767px` / `769px` 分别通过 `--viewport-md-below` / `--viewport-md-above` 表达 `<= md - 1` / `>= md + 1`，保留现有边界行为。CSS 自定义属性不能直接充当媒体查询的宽度值。
 
@@ -406,27 +393,27 @@ MiSans 可变字体（`font-weight: 100 900`），单文件 `public/MiSansVF.wof
 
 导航壳的 CSS 断点与本地 `d-lg-*` 工具类和 Header 的 992px 断点保持一致；`src/utils/deviceDetector` 仍按用户代理与触控能力判定设备，不能把窗口缩放当成设备类型判定。其最小平板屏幕尺寸由同一配置文件中的独立设备阈值定义，不与视口布局断点耦合。
 
-其余值（`767` / `768` / `769` / `1024` / `1200`）属于组件或方向适配的存量；`767` 与 `769` 是 `768` 的互补写法，方向查询仍保留 `1024`。改动主布局时归并到上述 3 档。
+其余值（`767` / `768` / `769` / `1024` / `1200`）属于组件或方向适配的存量；`767` 与 `769` 是 `768` 的互补写法，方向查询仍保留 `1024`。改动主布局时检查边界是否仍需要，保留已验证的组件行为。
 
 方向查询（`orientation: landscape`）只用于旋转提示与播放器横屏适配，不构成独立断点。
 
 ### 9.2 布局尺寸
 
-| 令牌                        | 值                        | 说明                              |
-| :-------------------------- | :------------------------ | :-------------------------------- |
-| `--navbar-height-desktop`   | `64px`                    | 桌面顶部导航（2026-09-19 令牌化） |
-| `--navbar-height-mobile`    | `56px`                    | 移动顶部导航（2026-09-19 令牌化） |
-| `--sidebar-width`           | `240px`                   | 桌面侧边栏                        |
-| `--mobile-tab-bar-height`   | `8vh`                     | 移动底部导航                      |
-| `--player-height-collapsed` | `85px`                    | 播放器收起态                      |
-| 内容区最大宽度              | `1400px`                  | 桌面内容区                        |
-| 内容区留白                  | 桌面 `48px` / 移动 `16px` | 左右内边距                        |
+| 令牌                        | 值                        | 说明         |
+| :-------------------------- | :------------------------ | :----------- |
+| `--navbar-height-desktop`   | `64px`                    | 桌面顶部导航 |
+| `--navbar-height-mobile`    | `56px`                    | 移动顶部导航 |
+| `--sidebar-width`           | `240px`                   | 桌面侧边栏   |
+| `--mobile-tab-bar-height`   | `8vh`                     | 移动底部导航 |
+| `--player-height-collapsed` | `85px`                    | 播放器收起态 |
+| 内容区最大宽度              | `1400px`                  | 桌面内容区   |
+| 内容区留白                  | 桌面 `48px` / 移动 `16px` | 左右内边距   |
 
 ### 9.3 安全区
 
 使用 `env(safe-area-inset-*)` 适配刘海屏与底部横条。
 
-`index.html` 的 viewport 已包含 `viewport-fit=cover`（2026-09-19 补齐）。缺少它会导致 iOS 上 `env(safe-area-inset-top/bottom)` 恒为 0、安全区失效。当前 `theme.css` 同时提供 `--safe-area-top` 与 `--safe-area-bottom`，移动 Header 和底部导航分别消费它们：
+`index.html` 的 viewport 已包含 `viewport-fit=cover`。缺少它会导致 iOS 上 `env(safe-area-inset-top/bottom)` 恒为 0、安全区失效。当前 `theme.css` 同时提供 `--safe-area-top` 与 `--safe-area-bottom`，移动 Header 和底部导航分别消费它们：
 
 ```html
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -448,7 +435,7 @@ MiSans 可变字体（`font-weight: 100 900`），单文件 `public/MiSansVF.wof
 
 ## 10. 组件规范
 
-> 阅读方式：本节各表描述**目标形态**（合规写法）。与当前代码不一致的条目在"现状"列标注；未标注"现状"即代码已符合目标，照抄即可。
+> 本节描述目标形态和必要的实现说明。未标注偏离不等于全站已验收；具体组件仍须对照源码与实际交互。
 
 ### 10.1 按钮
 
@@ -471,30 +458,30 @@ MiSans 可变字体（`font-weight: 100 900`），单文件 `public/MiSansVF.wof
 
 ### 10.2 输入框
 
-- 高 40px，圆角 8px，`1px solid var(--color-border)`
+- 最小高度 `--control-hit-size`，圆角 `--radius-sm`，`1px solid var(--color-border)`
 - 默认背景 `--color-background`
-- 聚焦：边框变 `--color-border-active`，叠加 `0 0 0 1px` 同色（形成 2px 视觉厚度）
+- 聚焦提示由 §12.4 的全局策略提供；搜索框外层边界是刻意例外
 - placeholder 用 `--color-text-secondary`
 - 禁用：背景 `--color-background-alt`，`opacity: 0.6`
 
-实现位于 `src/styles/components.css` 的 `.form-control-custom` / `.form-select-custom`（2026-09-19 从 `theme.css` 迁出）。背景与边框已改用令牌；原先那条 `:focus` + 硬编码 `#2383e2` 的聚焦边框已于同日移除——输入框的聚焦提示现在统一由 §12.4 的全局策略承担。
+选择框实现位于 `src/styles/components.css` 的 `.form-select-custom`。账号输入框使用 `AuthContainer.jsx` 的 `.input-field`，样式在 `src/styles/User.mobile.css`；搜索输入框由 `Header.jsx` 的 `.header-search-input` / `.mobile-search-input` 提供。修改时对照实际调用方；聚焦提示遵守 §12.4 的全局策略。
 
 ### 10.3 列表项与卡片
 
 搜索结果、收藏、历史使用统一的 `.music-card`：
 
-| 属性     | 目标                                                    | 现状                                            |
-| :------- | :------------------------------------------------------ | :---------------------------------------------- |
-| 背景     | `--card-background`                                     | 一致 ✓                                          |
-| 边框     | `1px solid var(--color-border)`                         | 一致 ✓                                          |
-| 圆角     | 12px（容器档）                                          | **10px**（`--border-radius-lg`）                |
-| 阴影     | 无                                                      | 一致 ✓                                          |
-| 最小高度 | `60px`                                                  | 一致 ✓                                          |
-| 内边距   | `var(--spacing-compact) var(--spacing-md)`（12px 16px） | **`10px 16px`**，其中 `10px` 是网格外值（§4.1） |
-| hover    | 背景变 `--color-hover-notion`，无位移、无阴影           | 一致 ✓                                          |
-| 激活态   | 背景变 `--color-hover-notion`                           | 一致 ✓                                          |
+| 属性     | 目标                                                    | 现状                                     |
+| :------- | :------------------------------------------------------ | :--------------------------------------- |
+| 背景     | `--card-background`                                     | 一致 ✓                                   |
+| 边框     | `1px solid var(--color-border)`                         | 一致 ✓                                   |
+| 圆角     | 12px（容器档）                                          | `--radius-md`（当前已使用）              |
+| 阴影     | 无                                                      | 一致 ✓                                   |
+| 最小高度 | `60px`                                                  | 一致 ✓                                   |
+| 内边距   | `var(--spacing-compact) var(--spacing-md)`（12px 16px） | `.music-card-row` 当前已使用对应间距令牌 |
+| hover    | 背景变 `--color-hover-notion`，无位移、无阴影           | 一致 ✓                                   |
+| 激活态   | 背景变 `--color-hover-notion`                           | 一致 ✓                                   |
 
-标题 14px / 600 / `--color-text-primary`；副标题 14px / 400 / `--color-text-secondary`。超长文本用 `text-overflow: ellipsis` 截断，不用换行撑高。
+标题 14px / 600 / `--color-text-primary`；副标题 14px / 400 / `--color-text-secondary`。标题按页面契约限制行数并保留完整名称，搜索卡片的两行规则见 §10.7；副标题等单行信息用省略截断。
 
 ### 10.4 导航
 
@@ -506,13 +493,13 @@ MiSans 可变字体（`font-weight: 100 900`），单文件 `public/MiSansVF.wof
 
 - 收起态：固定底部，高度 `--player-height-collapsed`，背景 `--color-background`
 - 展开态：覆盖式全屏视图，背景 `--color-background`
-- 进度条：默认 6px，hover 8px，圆角 10px，填充色 `--progress-fill`
+- 进度条：高度使用下表令牌，圆角 `--progress-border-radius`，填充色 `--progress-fill`
 - 图标按钮无边框，hover 才显示背景灰
 
-**现状偏离**：
+**实现契约**：
 
-- 收起高度 `85px` 由令牌定义，代码中不存在覆盖值，实测一致 ✓。（`AudioPlayer.mobile.css` 里的 `56px` 是 `.mobile-expanded-play-button` 的按钮尺寸，不是容器高度。）
-- 进度条高度已于 2026-09-19 收敛，现在全部由令牌驱动：
+- 收起高度使用 `--player-height-collapsed`；移动展开播放按钮的尺寸不代表容器高度。
+- 进度条高度由令牌驱动：
 
 | 场景                                             | 令牌                      | 值  |
 | :----------------------------------------------- | :------------------------ | :-- |
@@ -520,9 +507,7 @@ MiSans 可变字体（`font-weight: 100 900`），单文件 `public/MiSansVF.wof
 | 悬停 / 拖动 / 触摸                               | `--progress-height-hover` | 6px |
 | 移动端迷你播放器（`.mobile-progress-container`） | `--progress-height-mini`  | 4px |
 
-改动前的实际状态比原描述更乱：高度逻辑写在 `ProgressBar.jsx` 的**内联样式**里（3px ↔ 6px，随 React 状态切换），而 `index.css` 与两个播放器样式表又各写了 `height !important` 去压它，共 4 处规则在互相覆盖——内联值实际上**从未生效**（桌面上内联给 6px，计算值仍是 3px）。现在高度只由 `ProgressBar.jsx` 引用令牌给出，`index.css` 不再声明 `height`，4 处覆盖规则删掉 3 处。
-
-`.mobile-progress-container .progress` 仍保留 `!important`（且是刻意的）：迷你播放器的条固定 4px、不随交互变粗，必须压过内联值。桌面端悬停原为 7px，与移动端的 6px 是同一件事的两个值，已统一为 6px。
+高度由 `ProgressBar.jsx` 依据交互状态引用令牌。`.mobile-progress-container .progress` 刻意保留 `!important`：迷你播放器固定使用 `--progress-height-mini`，覆盖内联交互高度，不随交互变粗。
 
 ### 10.6 浮层
 
@@ -532,7 +517,7 @@ MiSans 可变字体（`font-weight: 100 900`），单文件 `public/MiSansVF.wof
 | Toast    | 12px / 12px         | `--shadow-md` / 一致 ✓ | 无                                 |
 | 模态框   | 12px / 12px         | `--shadow-lg` / 一致 ✓ | `rgba(0, 0, 0, 0.4)` + `blur(4px)` |
 
-实现位于 `src/styles/components.css` 的 `*-custom` 类（2026-09-19 从 `theme.css` 迁出）。
+实现位于 `src/styles/components.css` 的 `*-custom` 类。
 
 模态框关闭按钮必须有 `aria-label`；目标命中区 40px（现状用 `--control-hit-size`，40/44px ✓），目标圆角 8px（现状未声明圆角，为 0）。
 
@@ -566,7 +551,7 @@ MiSans 可变字体（`font-weight: 100 900`），单文件 `public/MiSansVF.wof
 
 使用 `react-icons`。图标尺寸由 `size` 属性控制，**不用 `font-size`**。
 
-现状 `App.css` 中的 `.music-card-actions svg { font-size: 1.2rem; }` 是反模式，应改为在组件上显式传 `size`。
+现状 `src/styles/App.css` 中的 `.music-card-actions svg { font-size: 1.2rem; }` 是反模式，应改为在组件上显式传 `size`。
 
 ### 11.1 尺寸梯度
 
@@ -580,9 +565,7 @@ MiSans 可变字体（`font-weight: 100 900`），单文件 `public/MiSansVF.wof
 | `48` | 播放器主播放键                                              |
 | `60` | 空状态、提示类插画级图标                                    |
 
-现状使用了 14 / 16 / 18 / 20 / 22 / 24 / 28 / 32 / 48 / 60 共 10 种尺寸，收敛到上表 7 档（去掉 14、22、28）。
-
-口径：统计 `src/` 下 `.jsx` / `.js` / `.tsx` 中 react-icons 的 `size={N}` 字面量（`22` 只出现在 `.tsx` 中，只看 `.jsx` 会漏计）。`HeartButton` / `DesktopAlbumCover` 的 `size` 是自定义组件 prop，不计入。
+新增 react-icons 图标优先使用上表尺寸；不要把自定义组件的同名 `size` prop 当作图标尺寸统计或批量替换。
 
 ### 11.2 规则
 
@@ -690,7 +673,7 @@ MiSans 可变字体（`font-weight: 100 900`），单文件 `public/MiSansVF.wof
 ### 13.2 警告级（应改，但不阻断）
 
 6. 硬编码圆角、字号、间距（必须用令牌）。
-7. 用 `!important` 覆盖样式。当前存量已从迁移前约 390 处收敛到 63 个 CSS 声明，其中 21 个属于本地 Bootstrap 兼容层的显示与间距工具，其他项限于全局焦点环、进度条覆盖内联播放状态、播放器响应式状态和窄屏导航隐藏；新增项仍应避免。
+7. 用 `!important` 覆盖样式。既有例外包括全局焦点环、进度条内联状态、播放器响应式状态和兼容工具类；新增项仍应避免，并说明覆盖契约。
 8. 用 `margin` 做纵向间距（应用父容器 `gap`）。
 9. 用 `font-size` 控制图标大小。
 10. 网格外的间距值（非 4 的倍数）。
@@ -732,12 +715,10 @@ Oxlint 不检查 CSS，Oxfmt 只管格式，样式层面的约束由 Stylelint �
 策略是先收敛存量，再以零告警门禁防止回归：
 
 - 只拦 §13.1 的**阻断级**两项：硬编码颜色（含 `rgb()` / `rgba()` / `hsl()`——`color-no-hex` 管不住这些，必须另配 `declaration-property-value-disallowed-list`）与 `z-index` 魔法数字。
-  §13.2 的圆角 / 字号存量上百处，纳入只会淹没阻断级信号，属于 §15.2 的收敛工程，暂不启用。
+  §13.2 的圆角 / 字号等存量属于 §15.2 的人工收敛范围，当前未启用对应自动规则。
 - 规则统一为 `warning` 严重度；`package.json` 中的 `pnpm run lint:css` 固定使用 `--max-warnings=0`，拒绝任何存量或新增告警。
-- 当前基线 **0**。颜色字面量已迁移到 `theme.css` 语义令牌；后续新增违规必须在合并前修复。
+- 以本次 `pnpm run lint:css` 输出判断是否通过，不把文档中的历史零告警当作实时证据。
 - `theme.css` 整文件放开，但这是**语义豁免**：它现在只有令牌定义，而令牌定义本身就需要字面量色值。组件类已迁到 `src/styles/components.css`，与其余组件层一样受检。
-
-历史记录：上一轮基线为 62；随后删除两个未引用样式文件、清理旧组件选择器并完成圆角/层级迁移后，基线降至 41。本轮完成组件颜色令牌迁移，Stylelint 实测为 **0 条 warning**。
 
 已接进 `verify:release`，所以 CI（`.github/workflows/ci.yml`）与 `release.ps1` 都会执行。**在这条门禁建立之前，规范只能靠人工遵守，这正是它此前失效的原因。**
 
@@ -767,63 +748,25 @@ Oxlint 不检查 CSS，Oxfmt 只管格式，样式层面的约束由 Stylelint �
 
 ### 15.1 令牌缺口
 
-| 缺口                                    | 影响             | 优先级 |
-| :-------------------------------------- | :--------------- | :----- |
-| `--duration-*` / `--ease-standard` 缺失 | 时长与曲线硬编码 | 中     |
+| 缺口                                                          | 影响             | 优先级 |
+| :------------------------------------------------------------ | :--------------- | :----- |
+| `--duration-*` / `--ease-standard` / `--ease-emphasized` 缺失 | 时长与曲线硬编码 | 中     |
 
 ### 15.2 存量偏离
 
-以下计数是 2026-09-20 的历史快照，不代表本次改动后的实时统计；新增改动以代码、检查工具和浏览器验收为准。
+这里保留维护方向，不重复维护手工计数。颜色与 CSS 层级违规以 `pnpm run lint:css` 为准；JSX 内联值、可访问性与实际 stacking context 仍需人工检查，不能由 CSS 门禁推断全站合规。
 
-统计口径：`src/` 下全部 CSS 文件（`.jsx` / `.tsx` 内联样式单独标注）。颜色一项单列组件层，因为 `theme.css` 变量定义区内的色值是合法的。每行的详细口径见对应章节。
+- `src/index.css` 的 `.control-button:hover` 仍有缩放，属于 §7.3 的待清理反模式；图标字号和网格外间距等历史写法在触及组件时收敛。
+- `!important` 的必要覆盖契约见 §13.2；清理前确认焦点、播放器状态与兼容工具类没有回归。
+- `--control-visual-size` 是公共视觉尺寸契约；`--border-radius-*` 为兼容别名，新代码使用 `--radius-*`。基础状态色属于语义调色板。不能仅凭零引用删除这些令牌。
 
-| 项                             | 现状                                   | 目标      | 口径                                                        |
-| :----------------------------- | :------------------------------------- | :-------- | :---------------------------------------------------------- |
-| 硬编码颜色（hex，组件层）      | **0 处**                               | 0         | 排除 `theme.css`，按声明统计                                |
-| 硬编码颜色（含 `rgba()`）      | **0 处**                               | 0         | 同上，注释中的示例不计入                                    |
-| 硬编码颜色（`components.css`） | **0 处**                               | 0         | Stylelint 口径                                              |
-| `!important`                   | **63 个 CSS 声明**                     | 逐步归零  | 排除注释；另有 4 条说明性注释（3 条 CSS、1 条 JSX）         |
-| 硬编码 `z-index`               | **0 处**（CSS/JS）                     | 0         | `index.html` 首屏 Loading 的 1 处为变量加载前例外           |
-| 字号取值                       | 7 个标准令牌 + 14 个特殊字面量         | 7 档      | 新增标准文本必须引用令牌                                    |
-| 圆角取值                       | 4 档令牌                               | 4 档      | `0` / `50%` / `inherit` 为结构性例外                        |
-| 断点取值                       | 7 种                                   | 3 档      | `@media` 的 width 数值，共 22 条                            |
-| 动效时长                       | 12 种（交互 7 / 加载 5）               | 交互 3 档 | 含 `animation-duration` / `-delay`                          |
-| 缓动曲线                       | 2 条自定义 `--ease-*`                  | 2 条      | `theme.css` 变量定义；`--ease-out-back` 本轮因零引用删除    |
-| 图标尺寸                       | 10 种                                  | 7 档      | react-icons `size={N}`，含 `.tsx`                           |
-| 间距网格外值                   | 10 种                                  | 0         | 含 `calc()` 内 px，共 60 处                                 |
-| 标准字重字面量                 | **0 处**                               | 4 个令牌  | CSS 与 JSX 内联均已引用 `--font-weight-*`                   |
-| `aria-label`                   | 32 处                                  | 保持      | 严格匹配，不含 `aria-labelledby`                            |
-| `prefers-reduced-motion`       | 已补齐（`index.css` 末尾高特异性兜底） | 保持      | 见 §7.4                                                     |
-| Stylelint 阻断级存量           | **0 处**                               | 0         | 门禁已接入，见 §14.3；`--max-warnings=0`                    |
-| 规范待采用令牌（零引用）       | 1 个                                   | 逐步采用  | `--control-visual-size` 保留为图标视觉尺寸公共契约          |
-| 圆角兼容别名（零引用）         | 4 个                                   | 保留      | 兼容历史调用方，不作为新代码用法                            |
-| 基础状态色（零引用）           | 2 个                                   | 保留      | `--color-warning` / `--color-info` 仍作为公开语义调色板保留 |
+### 15.3 兼容与维护边界
 
-死样式文件 `UserProfile.css`、`FirebaseStatus.css` 已删除；旧组件选择器也已按运行时引用清理。颜色存量数字应以 Stylelint 实际输出为准。
-
-`!important` 的当前文件分布：`index.css` 19、`AudioPlayer.desktop.css` 14、`AudioPlayer.mobile.css` 4、`Navigation.desktop.css` 1、`Navigation.mobile.css` 3、`primitives.css` 1、`utilities.css` 21；另有 4 条说明性注释（`index.css` 1 条、`AudioPlayer.mobile.css` 2 条、`ProgressBar.jsx` 1 条）。迁移前的 390 处主要来自 Bootstrap 对抗性覆盖，已随本地兼容层和导入顺序调整移除；兼容层保留的 21 个显示与间距工具声明用于维持工具类的覆盖契约，窄屏导航的 1 条声明用于压过桌面导航规则。
-
-焦点环已于 2026-09-19 收敛（见 §12.4）：原先 **18 个选择器**各自声明焦点环，其中 8 处硬编码色值、offset 有 `var(--focus-ring-offset)` / `2px` / `3px` / `4px` / `-3px` 五种写法；还有 3 处输入类元素用 `:focus` + 蓝色边框。现在统一由 `index.css` 的全局策略提供，组件层不再保留任何焦点环声明，只留上述两处刻意例外。
-
-历史上门禁口径与手工统计有差异（例如 hex 曾为手工 24 处、Stylelint 20 处），原因是 Stylelint 只解析 CSS 声明值，不计注释与 data URI。当前上表已按迁移后的零基线更新；**后续以 `pnpm run lint:css` 的数字为准**，旧手工统计仅作历史记录。
-
-**零引用令牌的分类**：
-
-- **规范待采用（1 个）**：`--control-visual-size` 暂无可安全接管的图标调用方，保留为公共契约；其余字号、间距和阴影令牌本轮已接入实际样式。
-- **兼容别名（4 个）**：`--border-radius-sm`、`--border-radius-md`、`--border-radius-lg`、`--border-radius`。它们为历史调用方保留；新代码统一使用 `--radius-*`。
-- **基础状态色（零引用 2 个）**：`--color-warning`、`--color-info`。`--color-danger` / `--color-success` 已由本地兼容按钮工具类引用；所有四个令牌都属于公开语义调色板，清除按钮继续使用 `--color-danger-dark` / `--color-danger-hover` 以满足白字对比度。
-
-本轮已移除唯一无引用且不属于公开规范词汇的 `--ease-out-back`；零引用清理只针对这类真正的死令牌。
-
-### 15.3 已知冲突
-
-1. **零引用令牌按类别处理**：§15.2 的 1 个规范待采用令牌继续保留为公共契约；4 个圆角别名和 2 个基础状态色属于兼容/API 表面，保留。只有不属于这些类别且无引用的死令牌才进入删除范围。
-2. **旧圆角别名仍存在**，用于兼容历史调用方；新代码必须使用 `--radius-*` 四档令牌。
-3. **Bootstrap CSS 已移除**：现有 JSX 类名由 `src/styles/utilities.css` 提供有限兼容实现，避免一次性改动所有页面。剩余 `!important` 已收敛到焦点环、播放器内联状态、显示与间距工具和响应式状态；后续新增布局应优先使用本地原语或普通选择器。
-4. **移动端顶部安全区已纳入布局**：`viewport-fit=cover` 下，移动端 Header 使用 `--safe-area-top`，主内容从同一组 `--navbar-height-mobile + --safe-area-top` 计算留白，原先 54px 的 2px 差异已消除。
-5. **进度条高度已收敛**（2026-09-19）：改动前的实际状态比原先记录的更乱——高度逻辑写在 `ProgressBar.jsx` 的**内联样式**里，又被 4 处 `!important` 规则覆盖，**内联值从未生效**。现在高度只由 `ProgressBar.jsx` 引用 `--progress-height` / `--progress-height-hover` 给出，`index.css` 不再声明 `height`。唯一视觉变化是桌面悬停由 7px 收敛为 6px。详见 §10.5。
-6. **硬编码 `z-index` 已清零**（2026-09-19）：侧边栏、播放器关闭按钮、两套 Header、两套搜索联想框和输入图标均已改为语义令牌；`index.html` 首屏 Loading 保留 1 处变量加载前例外。
-7. **模态层级已与播放器错开**：`--z-index-modal` / `--z-index-modal-content` 调整为 10010 / 10011，高于播放器强制展开层，不再依赖样式表顺序。
+1. Bootstrap CSS 不再加载；`src/styles/utilities.css` 仅保留现有 JSX 所需的有限兼容实现。新增布局优先使用本地原语或普通选择器。
+2. 移动 Header 与主内容留白共同消费 `--navbar-height-mobile` / `--safe-area-top`；底部导航与播放器也要检查安全区。
+3. 进度条的状态高度与迷你播放器例外见 §10.5，不在全局样式另加高度覆盖。
+4. 启动页 Loading 在变量加载前使用硬编码层级，其余新增层级遵守 §8；完整叠层关系见 `ZINDEX_AUDIT.md`。
+5. 模态层高于桌面强制展开播放器；移动全屏播放器及原生 dialog 顶层有独立规则，不能只按一个数字判断覆盖关系。
 
 ---
 

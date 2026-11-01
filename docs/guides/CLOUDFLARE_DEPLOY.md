@@ -1,5 +1,7 @@
 # 部署到 Cloudflare Pages
 
+最近源码复核：2026-10-27。本指南核对仓库配置，未执行真实 Cloudflare 构建、部署或线上验收。
+
 ## 项目内置适配
 
 - `functions/api-v1/[[path]].js`：代理 `/api-v1` 和 `/api-v1/api.php` 到 `https://music-api.gdstudio.xyz/api.php`
@@ -32,12 +34,9 @@ REACT_APP_API_BASE=/api-v1/api.php
 
 仓库中的 `.node-version`、`engines.node` 和 `engines.pnpm` 是版本策略来源；Dashboard 中的变量是部署环境的镜像配置，修改后应与这些策略保持一致。
 
-关于构建镜像的 Node 版本，2026-10-09 查证官方文档（Build image，更新于 2026-09-18）后确认：
+不要依赖平台构建镜像的默认 Node/pnpm 版本。部署时将上述显式版本与 [`.node-version`](../../.node-version)、[`package.json`](../../package.json) 的 `engines` 保持一致；[`Dockerfile`](../../Dockerfile) 也需使用相同工具链策略，但容器构建成功不能代替 Pages 验收。
 
-- 当前 v3 构建镜像的 Node 默认版本是 `22.16.0`，但版本列的约束是 `Any version`——官方定义为"支持该语言的所有版本，包括比默认版本更新的版本"。因此指定 Node 26 可用。
-- v3 支持在**项目根目录**放 `.nvmrc` / `.node-version` 来指定版本，所以仓库根的 `.node-version`(26) 会被读取。显式设置 `NODE_VERSION` 仍然更稳，不依赖文件与变量之间的优先级判断。
-- **v3 不再从 `package.json` 的 `engines` 检测 Node 版本，也不从 `pnpm-lock.yaml` 检测 pnpm 版本**——上面两个变量因此是必需的，不能依赖仓库内声明。
-- Pages Functions 运行在 workerd（V8 isolates）而不是 Node，所以 Node 版本只影响构建阶段，不影响线上运行时的兼容性。这与 Vercel 等"运行时跑 Node"的平台不同，不要直接套用后者的版本上限。
+平台的版本检测规则、支持范围及环境变量行为以 [Cloudflare Pages Build image 官方说明](https://developers.cloudflare.com/pages/configuration/build-image/) 为准，本文不维护平台默认版本快照。仓库的 [`wrangler.toml`](../../wrangler.toml) 控制 Pages 输出目录与 Functions 兼容日期；构建 Node 版本与 Functions 兼容日期分别核对，不据其中一项推断另一项运行兼容。
 
 Firebase 配置优先使用 `VITE_FIREBASE_*`；迁移窗口内仍兼容 `REACT_APP_FIREBASE_*`，新旧变量同时存在且冲突时以 `VITE_*` 为准。外部控制面变量需在确认新变量已配置后再移除旧变量。
 
@@ -56,4 +55,5 @@ Firebase 同步是可选功能。需要账号同步时，补充 `VITE_FIREBASE_*
 
 - 构建失败：优先检查 `NODE_VERSION`、`PNPM_VERSION` 和输出目录 `build`。
 - API 404：确认 `functions/api-v1/[[path]].js` 已提交，且 `_routes.json` 已在构建产物里。
-- API 403 或 502：上游接口可能限频或临时拒绝，请等待后重试。
+- API 429：检查 `Retry-After` 及浏览器/代理限流，区别见 [API 集成说明](../reference/GD_STUDIO_API.md#otonei-集成说明)。
+- API 403 或 502：结合 `X-Request-Id` 和 Functions 日志定位上游拒绝、重定向或代理失败；不要仅凭状态码断定是限频。

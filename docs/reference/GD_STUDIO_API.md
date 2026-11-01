@@ -1,7 +1,8 @@
 # GD Studio's Online Music Platform API
 
-> 上游 API 参考；稳定音源和频率限制可能随 GD Studio 调整。
-> To report any unlawful activity or to protect your local authority, please contact us: gdstudio@email.com
+> 上游参考快照（原文标注更新日期：2026-06-26），不是当前服务状态证明。来源：[GD 音乐台](https://music.gdstudio.xyz/)。本次只核对本地集成，没有探测上游可用性或配额。
+
+## 上游出处与使用约束
 
 Written by GD Studio. License: CC BY-NC 4.0
 
@@ -11,15 +12,23 @@ This platform is for study purposes only. Do NOT use it commercially!
 
 若使用本站提供的API，请注明出处“GD音乐台(music.gdstudio.xyz)”，尊重作者。使用过程如遇问题可B站私信：GD-Studio
 
-[动态更新] 当前稳定音乐源：netease、joox、bilibili
+快照当时列出的稳定音乐源：netease、joox、bilibili（当前状态需向上游确认）
 
-[动态更新] 当前访问频率限制：5分钟内不超50次请求
+快照当时列出的访问频率限制：5分钟内不超50次请求（不代表当前上游承诺）
 
 更新日期：2026-06-26
 
 ## OTONEI 集成说明
 
-以上内容是 GD Studio 的上游 API 参考，稳定音源和频率限制可能随上游调整。OTONEI 当前 Cloudflare Functions 代理允许的音源为：`netease`、`kuwo`、`joox`、`bilibili`、`ytmusic`；应用首页默认展示前四项，收藏导入会在 `netease` 与 `ytmusic` 之间回退。以仓库中的代理白名单和实际上游响应为准，不要仅依据本文件推断线上可用性。
+最近源码复核：2026-10-27。
+
+- [`functions/api-v1/[[path]].js`](../../functions/api-v1/[[path]].js) 与 [`musicApiService.js`](../../src/services/musicApiService.js) 允许 `netease`、`kuwo`、`joox`、`bilibili`、`ytmusic`。这是本地支持范围，不保证上游每个源当前可用；上游快照中其他音源或 `_album` 用法不能直接视为代理支持。
+- 代理仅接受 `search` / `url` / `pic` / `lyric`，并校验参数白名单、重复参数及必填值。下方为上游接口参考，其默认值和可选参数不替代本地校验规则。
+- [`rateLimiter.ts`](../../src/services/rateLimiter.ts) 在单个浏览器 JS 运行实例内共享 5 分钟滑动窗口，名义上限 50，预留 4 个安全额度，实际最多发放 46 个请求名额；超限等待，可取消或超时。刷新页面或其他标签页不会共享这份内存计数。
+- Functions 按 `CF-Connecting-IP` 在单个实例内做 60 秒 60 次软限流；实例回收或横向扩展都会影响计数。它与浏览器排队是不同层次，均不构成跨用户、跨实例的全局上游配额。
+- 需要持久限频的公开部署应在平台配置相应规则，见 [Cloudflare 部署指南](../guides/CLOUDFLARE_DEPLOY.md)。本地限制不能证明实际上游额度或请求一定成功。
+
+## 上游接口快照
 
 搜索
 API：https://music-api.gdstudio.xyz/api.php?types=search&source=[MUSIC SOURCE]&name=[KEYWORD]&count=[PAGE LENGTH]&pages=[PAGE NUM]
@@ -72,5 +81,3 @@ Embeat：基于声学特征的音乐推荐系统
 
 https://github.com/gdstudio-org/Embeat
 说明：在你的服务器上部署一个Spotify级别的音乐推荐系统，完全开源，欢迎Star！
-
-复制

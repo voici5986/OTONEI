@@ -1,8 +1,8 @@
 # OTONEI Z-Index 层级审计
 
-最近复核：2026-10-22。
+最近源码复核：2026-10-27（手工清单，不代表浏览器叠层验收）。
 
-组件层的 `z-index` 已全部改为 `theme.css` 中的语义令牌。唯一保留的硬编码是 `index.html` 首屏 Loading 的 `9999`：它执行在 CSS 变量加载之前，属于启动阶段例外。
+本清单记录组件层的语义令牌与已知启动例外；具体值以 [`theme.css`](../../src/styles/theme.css) 为准，引用位置随代码变化需复核。启动阶段保留的硬编码是 `index.html` 首屏 Loading 的 `9999`：它执行在 CSS 变量加载之前，属于启动阶段例外。
 
 ## 1. 令牌表
 
@@ -37,13 +37,9 @@
 
 移动端全屏播放器使用 `20000` 系列令牌：`--z-index-mobile-expanded-base`、`--z-index-mobile-expanded-content`、`--z-index-mobile-expanded-info`、`--z-index-mobile-expanded-top`。它们只负责展开播放器内部的固定层级。
 
-## 2. 清理结果
+## 2. 主要覆盖范围
 
-- [x] 播放器、导航、通知、PWA 提示和调试工具使用语义令牌。
-- [x] 模态遮罩与两个调用方的内联覆盖统一到 `--z-index-modal` / `--z-index-modal-content`。
-- [x] Header 顶栏使用 `--z-index-navbar`；桌面与移动搜索联想框使用 `--z-index-suggestions`。
-- [x] 侧边栏使用 `--z-index-sidebar`，播放器关闭按钮使用 `--z-index-interaction`，账号输入图标使用 `--z-index-base`。
-- [x] `src/` 下硬编码层级为 0 处；`index.html` 首屏 Loading 的 1 处例外已记录。
+播放器、导航、搜索联想、账号输入图标、通知、PWA 提示和模态层使用语义令牌。此表是主要调用方的手工索引，不保证自动覆盖所有引用，也不能检测父级 stacking context、原生 dialog 顶层或运行时覆盖问题。
 
 ## 3. 维护规则
 
@@ -54,4 +50,4 @@
 
 ## 4. 复核口径
 
-统计 `src/` 下全部 CSS、JSX、TSX 的 CSS 声明和 JSX 内联 `zIndex`；使用 `var(--z-index-*)` 的声明不计入。`index.html` 首屏内联样式单独作为启动阶段例外。
+手工复核应搜索 `src/` 下 CSS、JS/JSX、TS/TSX 的 `z-index` / `zIndex` 声明，并对照 `theme.css` 的 `--z-index-*` 定义与引用。CSS 门禁 `pnpm run lint:css` 只解析 CSS，不证明 JSX 内联值或叠层关系完整合规。`index.html` 首屏内联样式单独作为启动阶段例外。

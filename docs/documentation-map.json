@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "fallbackDoc": "docs/MAINTENANCE.md",
+  "groups": [
+    {
+      "id": "architecture",
+      "sources": ["src/App.jsx", "src/index.jsx", "src/types.ts", ".oxlintrc.json"],
+      "docs": ["ARCHITECTURE.md", "docs/reference/CORE_MODULES.md"]
+    },
+    {
+      "id": "sync-storage",
+      "sources": [
+        "src/services/syncService.js",
+        "src/services/storage.js",
+        "src/services/firebase.js",
+        "src/hooks/useFirebaseStatus.ts",
+        "src/contexts/SyncContext.tsx",
+        "src/contexts/AuthContext.jsx",
+        "src/contexts/FavoritesContext.tsx",
+        "src/utils/dataValidator.ts",
+        "src/utils/cacheStorage.js",
+        "firestore.rules",
+        "firebase.json",
+        "scripts/test-firestore-rules.mjs"
+      ],
+      "docs": [
+        "docs/guides/FIREBASE_SETUP.md",
+        "docs/decisions/0002-sync-revisions-and-account-scope.md"
+      ]
+    },
+    {
+      "id": "music-api",
+      "sources": [
+        "src/services/musicApiService.js",
+        "src/services/apiClient.ts",
+        "src/services/SearchService.js",
+        "src/services/rateLimiter.ts",
+        "src/hooks/useSearch.ts",
+        "functions/**"
+      ],
+      "docs": ["docs/reference/GD_STUDIO_API.md"]
+    },
+    {
+      "id": "ui",
+      "sources": [
+        "src/components/**",
+        "src/pages/**",
+        "src/styles/**",
+        "src/index.css",
+        "src/config/responsive.mjs",
+        "src/contexts/DeviceContext.tsx",
+        "src/hooks/useNavigationState.ts",
+        "src/utils/inputModality.js",
+        "src/utils/deviceDetector.js",
+        "src/utils/orientationManager.js",
+        "scripts/responsiveMedia.mjs",
+        "stylelint.config.mjs"
+      ],
+      "docs": ["docs/guides/UI_STYLE_SYSTEM.md", "docs/guides/UI_DESIGN_SPEC.md"]
+    },
+    {
+      "id": "core-behavior",
+      "sources": [
+        "src/services/AudioEngine.ts",
+        "src/services/audioStateManager.ts",
+        "src/services/downloadService.js",
+        "src/services/memoryCache.ts",
+        "src/services/guidanceStorage.js",
+        "src/config/coachmark.mjs",
+        "src/hooks/useAudioPlayerViewState.tsx",
+        "src/hooks/useAlbumCoverImage.ts",
+        "src/hooks/useNetworkStatus.ts",
+        "src/hooks/useGuidanceLayout.ts",
+        "src/hooks/useGuidanceDismissal.ts",
+        "src/contexts/PlayerContext.jsx",
+        "src/contexts/DownloadContext.tsx",
+        "src/utils/trackIdentity.ts",
+        "src/utils/trackFormatter.ts",
+        "src/utils/trackCover.ts",
+        "src/utils/avatarCache.js",
+        "src/utils/logger.js",
+        "src/utils/errorHandler.js",
+        "src/utils/lyricAlignment.ts"
+      ],
+      "docs": ["docs/reference/CORE_MODULES.md"]
+    },
+    {
+      "id": "deployment",
+      "sources": [
+        "vite.config.mjs",
+        "wrangler.toml",
+        "Dockerfile",
+        ".dockerignore",
+        "conf/**",
+        "public/**",
+        "index.html",
+        "src/config/env.ts",
+        "src/vite-env.d.ts",
+        ".env.example"
+      ],
+      "docs": ["docs/guides/CLOUDFLARE_DEPLOY.md"]
+    },
+    {
+      "id": "tooling-tests",
+      "versionOnlyChangelog": "CHANGELOG.md",
+      "sources": [
+        "scripts/**",
+        ".github/**",
+        ".husky/**",
+        "src/test/**",
+        "e2e/**",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        ".node-version",
+        "tsconfig.json",
+        "jsconfig.json",
+        "playwright.config.mjs",
+        "commitlint.config.cjs",
+        ".oxfmtrc.json",
+        ".releaserc.json",
+        "release.ps1"
+      ],
+      "docs": ["docs/MAINTENANCE.md"]
+    },
+    {
+      "id": "documentation-policy",
+      "sources": ["docs/documentation-map.json"],
+      "docs": ["docs/MAINTENANCE.md"]
+    }
+  ]
+}

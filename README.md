@@ -68,6 +68,9 @@ pnpm start
 pnpm run lint
 pnpm test
 pnpm run check:toolchain
+pnpm run check:docs
+pnpm run check:docs:impact
+pnpm run test:maintenance
 pnpm run format:check
 pnpm run test:coverage
 pnpm run typecheck
@@ -105,34 +108,7 @@ Cloudflare Pages 是 OTONEI 的主部署目标，安全头、Pages Function 参�
 
 ### Cloudflare Pages
 
-推荐部署到 Cloudflare Pages。项目已包含：
-
-- `functions/api-v1/[[path]].js`：只代理 `/api-v1` 和 `/api-v1/api.php` 到上游 `api.php`
-- `public/_routes.json`：只让 `/api-v1` 命中 Pages Functions，静态资源不消耗 Functions 调用
-- `public/_redirects`：SPA 路由回退到 `index.html`
-- `public/_headers`：静态资源安全头和基础缓存策略
-- `wrangler.toml`：声明 Pages 输出目录和 Functions 兼容日期
-
-构建命令：
-
-```bash
-pnpm run build
-```
-
-输出目录：
-
-```text
-build
-```
-
-建议环境变量：
-
-```text
-NODE_VERSION=26
-PNPM_VERSION=12
-VITE_API_BASE=/api-v1/api.php
-REACT_APP_API_BASE=/api-v1/api.php
-```
+项目已包含同源音乐代理、SPA 路由、安全头和构建适配。Dashboard 设置、工具链版本变量、代理限频与上线验收统一维护在 [Cloudflare 部署指南](docs/guides/CLOUDFLARE_DEPLOY.md)。
 
 ### Docker
 
@@ -172,22 +148,33 @@ docs/           设计规范、指南与参考文档
 
 | 文档                                                                   | 内容                                                  |
 | :--------------------------------------------------------------------- | :---------------------------------------------------- |
+| [`ARCHITECTURE.md`](ARCHITECTURE.md)                                   | 当前架构、模块职责、依赖规则与主要数据流              |
+| [`docs/README.md`](docs/README.md)                                     | 文档总入口与当前规范、方案、历史材料的分类            |
+| [`docs/MAINTENANCE.md`](docs/MAINTENANCE.md)                           | 修改验证、故障定位、迁移与发布回退                    |
+| [`docs/MAINTENANCE_PLAN.md`](docs/MAINTENANCE_PLAN.md)                 | 长期维护整理方案、实施记录与后续候选                  |
+| [`docs/reference/CORE_MODULES.md`](docs/reference/CORE_MODULES.md)     | 核心模块的修改入口、数据约束和测试地图                |
+| [`docs/decisions/README.md`](docs/decisions/README.md)                 | 架构决策记录与模板                                    |
 | [`docs/guides/UI_DESIGN_SPEC.md`](docs/guides/UI_DESIGN_SPEC.md)       | **UI 设计规范（权威）**：令牌语义、组件形态、禁止事项 |
 | [`docs/guides/UI_STYLE_SYSTEM.md`](docs/guides/UI_STYLE_SYSTEM.md)     | UI 原语与交互尺寸的实现细节                           |
-| [`docs/guides/ZINDEX_AUDIT.md`](docs/guides/ZINDEX_AUDIT.md)           | z-index 层级清单与硬编码清理状态                      |
+| [`docs/guides/ZINDEX_AUDIT.md`](docs/guides/ZINDEX_AUDIT.md)           | z-index 令牌与主要调用方的手工清单                    |
 | [`docs/guides/CLOUDFLARE_DEPLOY.md`](docs/guides/CLOUDFLARE_DEPLOY.md) | Cloudflare Pages 部署                                 |
 | [`docs/guides/FIREBASE_SETUP.md`](docs/guides/FIREBASE_SETUP.md)       | Firebase 配置                                         |
 | [`docs/reference/GD_STUDIO_API.md`](docs/reference/GD_STUDIO_API.md)   | 上游音乐 API 参考                                     |
 
-改动界面代码前先读 `UI_DESIGN_SPEC.md`。`docs/archive/` 下为历史文档，不作开发依据。
+接手维护先读当前架构与维护指南；改动界面代码前再读 `UI_DESIGN_SPEC.md`。`docs/archive/` 和带日期的历史评估用于理解背景，现行依据及适用范围见文档总入口。
+
+代码与文档在同一变更中核对；[文档影响规则](docs/documentation-map.json)把代码范围映射到对应说明。本地提交检查暂存内容，PR/main CI 检查事件对应的提交范围。若文档仍然准确，需要在 `docs/change-review.json` 提供绑定本次代码内容的理由，操作见[维护指南](docs/MAINTENANCE.md)。AI 协作规则也已写入 [AGENTS.md](AGENTS.md)。
 
 ## 质量检查
 
 CI 会执行：
 
 - `pnpm run check:toolchain`
+- `pnpm run check:docs`（当前 Markdown 的本地链接目标检查）
+- `pnpm run check:docs:impact`（文档影响检查；CI 另用事件中的实际提交范围）
+- `pnpm run test:maintenance`（文档工具及分层、循环依赖规则的行为测试）
 - `pnpm run format:check`
-- `pnpm run lint`
+- `pnpm run lint`（包含静态分层引用与循环依赖检查）
 - `pnpm run lint:css`
 - `pnpm run lint:workflows`（固定 actionlint 版本并校验下载包 SHA-256；首次运行需要联网和 `tar`）
 - `pnpm run typecheck`
