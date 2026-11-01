@@ -4,6 +4,8 @@
 
 ## 项目内置适配
 
+仓库提供 Cloudflare Pages Functions 和 Docker/Nginx 的同源 `/api-v1` 代理适配；部署到其他托管平台时，需自行配置对应代理，不能仅设置 `VITE_API_BASE=/api-v1/api.php` 就认为该路径可用。Docker 配置见 [`conf/nginx.conf`](../../conf/nginx.conf)。
+
 - `functions/api-v1/[[path]].js`：代理 `/api-v1` 和 `/api-v1/api.php` 到 `https://music-api.gdstudio.xyz/api.php`
 - `public/_routes.json`：只让 `/api-v1` 命中 Pages Functions，避免静态资源产生 Function 调用
 - `public/_redirects`：SPA 页面刷新时回退到 `index.html`
