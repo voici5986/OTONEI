@@ -38,9 +38,12 @@
     "lint:ox:check": "oxlint . --deny-warnings",
     "format:ox": "oxfmt --write .",
     "format:ox:check": "oxfmt --check .",
-    "verify:release": "pnpm run check:toolchain && pnpm run format:check && pnpm run lint && pnpm run lint:css && pnpm run lint:workflows && pnpm run typecheck && pnpm run test:coverage && pnpm run build && pnpm run test:e2e:all && pnpm audit --prod",
+    "verify:release": "pnpm run check:toolchain && pnpm run check:docs && pnpm run check:docs:impact && pnpm run test:maintenance && pnpm run format:check && pnpm run lint && pnpm run lint:css && pnpm run lint:workflows && pnpm run typecheck && pnpm run test:coverage && pnpm run build && pnpm run test:e2e:all && pnpm audit --prod",
     "prepare": "husky",
-    "release": "semantic-release --no-ci"
+    "release": "semantic-release --no-ci",
+    "check:docs": "node scripts/check-docs.mjs",
+    "check:docs:impact": "node scripts/check-docs-impact.mjs",
+    "test:maintenance": "node --test scripts/tests/check-docs.node.mjs scripts/tests/docs-impact.node.mjs scripts/tests/architecture.node.mjs"
   },
   "lint-staged": {
     "*.{js,jsx,mjs,cjs,ts,tsx}": [

@@ -23,6 +23,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       # v3 起 pnpm/setup 能按 .node-version 装 Node，pnpm 与 Node 走同一个来源，
       # 不再叠一层 actions/setup-node（否则两个 action 各装一份运行时，
@@ -39,6 +40,9 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Check documentation impact for event range
+        run: node scripts/check-docs-impact.mjs --event "$GITHUB_EVENT_PATH"
 
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium

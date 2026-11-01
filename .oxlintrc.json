@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "unicorn", "typescript", "oxc"],
+  "plugins": ["react", "unicorn", "typescript", "oxc", "import"],
   "ignorePatterns": [
     "node_modules/**",
     "build/**",
@@ -12,6 +12,247 @@
   "rules": {
     "react/set-state-in-effect": "error",
     "react/purity": "error",
-    "react/refs": "error"
-  }
+    "react/refs": "error",
+    "import/no-cycle": "error"
+  },
+  "overrides": [
+    {
+      "files": ["src/services/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(?:@/|(?:\\.\\.?/)+)(?:[^/]+/)*(?:hooks|contexts|components|pages)(?:/|$)",
+                "message": "Keep dependencies directed toward lower layers; see ARCHITECTURE.md."
+              },
+              {
+                "regex": "^@/(?:App|index)(?:\\.[cm]?[jt]sx?)?(?:/|$)",
+                "message": "Composition roots must not be imported by lower layers; see ARCHITECTURE.md."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/contexts/**", "src/hooks/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(?:@/|(?:\\.\\.?/)+)(?:[^/]+/)*(?:components|pages)(?:/|$)",
+                "message": "Keep dependencies directed toward lower layers; see ARCHITECTURE.md."
+              },
+              {
+                "regex": "^@/(?:App|index)(?:\\.[cm]?[jt]sx?)?(?:/|$)",
+                "message": "Composition roots must not be imported by lower layers; see ARCHITECTURE.md."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/config/**", "src/types/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(?:@/|(?:\\.\\.?/)+)(?:[^/]+/)*(?:services|utils|hooks|contexts|components|pages)(?:/|$)",
+                "message": "Keep dependencies directed toward lower layers; see ARCHITECTURE.md."
+              },
+              {
+                "regex": "^@/(?:App|index)(?:\\.[cm]?[jt]sx?)?(?:/|$)",
+                "message": "Composition roots must not be imported by lower layers; see ARCHITECTURE.md."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/utils/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(?:@/|(?:\\.\\.?/)+)(?:[^/]+/)*(?:services|hooks|contexts|components|pages)(?:/|$)",
+                "message": "Keep dependencies directed toward lower layers; see ARCHITECTURE.md."
+              },
+              {
+                "regex": "^@/(?:App|index)(?:\\.[cm]?[jt]sx?)?(?:/|$)",
+                "message": "Composition roots must not be imported by lower layers; see ARCHITECTURE.md."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/services/*"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(?:@/|(?:\\.\\.?/)+)(?:[^/]+/)*(?:hooks|contexts|components|pages)(?:/|$)",
+                "message": "Keep dependencies directed toward lower layers; see ARCHITECTURE.md."
+              },
+              {
+                "regex": "^@/(?:App|index)(?:\\.[cm]?[jt]sx?)?(?:/|$)",
+                "message": "Composition roots must not be imported by lower layers; see ARCHITECTURE.md."
+              },
+              {
+                "regex": "^\\.\\./(?:App|index)(?:\\.[cm]?[jt]sx?)?(?:/|$)",
+                "message": "Composition roots must not be imported by lower layers; see ARCHITECTURE.md."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/contexts/*", "src/hooks/*"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(?:@/|(?:\\.\\.?/)+)(?:[^/]+/)*(?:components|pages)(?:/|$)",
+                "message": "Keep dependencies directed toward lower layers; see ARCHITECTURE.md."
+              },
+              {
+                "regex": "^@/(?:App|index)(?:\\.[cm]?[jt]sx?)?(?:/|$)",
+                "message": "Composition roots must not be imported by lower layers; see ARCHITECTURE.md."
+              },
+              {
+                "regex": "^\\.\\./(?:App|index)(?:\\.[cm]?[jt]sx?)?(?:/|$)",
+                "message": "Composition roots must not be imported by lower layers; see ARCHITECTURE.md."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/config/*", "src/types/*"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(?:@/|(?:\\.\\.?/)+)(?:[^/]+/)*(?:services|utils|hooks|contexts|components|pages)(?:/|$)",
+                "message": "Keep dependencies directed toward lower layers; see ARCHITECTURE.md."
+              },
+              {
+                "regex": "^@/(?:App|index)(?:\\.[cm]?[jt]sx?)?(?:/|$)",
+                "message": "Composition roots must not be imported by lower layers; see ARCHITECTURE.md."
+              },
+              {
+                "regex": "^\\.\\./(?:App|index)(?:\\.[cm]?[jt]sx?)?(?:/|$)",
+                "message": "Composition roots must not be imported by lower layers; see ARCHITECTURE.md."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/utils/*"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(?:@/|(?:\\.\\.?/)+)(?:[^/]+/)*(?:services|hooks|contexts|components|pages)(?:/|$)",
+                "message": "Keep dependencies directed toward lower layers; see ARCHITECTURE.md."
+              },
+              {
+                "regex": "^@/(?:App|index)(?:\\.[cm]?[jt]sx?)?(?:/|$)",
+                "message": "Composition roots must not be imported by lower layers; see ARCHITECTURE.md."
+              },
+              {
+                "regex": "^\\.\\./(?:App|index)(?:\\.[cm]?[jt]sx?)?(?:/|$)",
+                "message": "Composition roots must not be imported by lower layers; see ARCHITECTURE.md."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/utils/cacheStorage.js"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(?:@/|(?:\\.\\.?/)+)(?:[^/]+/)*(?:hooks|contexts|components|pages)(?:/|$)",
+                "message": "Keep dependencies directed toward lower layers; see ARCHITECTURE.md."
+              },
+              {
+                "group": [
+                  "**/services/**",
+                  "!**/services/storage",
+                  "!**/services/storage.js",
+                  "!**/services/guidanceStorage",
+                  "!**/services/guidanceStorage.js"
+                ],
+                "message": "cacheStorage may only use the existing storage and guidanceStorage services."
+              },
+              {
+                "regex": "^(?:@/|(?:\\.\\.?/)+)(?:[^/]+/)*services$",
+                "message": "Import an explicitly allowed service, not its directory barrel."
+              },
+              {
+                "regex": "^@/(?:App|index)(?:\\.[cm]?[jt]sx?)?(?:/|$)",
+                "message": "Composition roots must not be imported by lower layers; see ARCHITECTURE.md."
+              },
+              {
+                "regex": "^\\.\\./(?:App|index)(?:\\.[cm]?[jt]sx?)?(?:/|$)",
+                "message": "Composition roots must not be imported by lower layers; see ARCHITECTURE.md."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/types.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(?:@/|(?:\\.\\.?/)+)(?:[^/]+/)*(?:services|utils|hooks|contexts|components|pages)(?:/|$)",
+                "message": "Keep dependencies directed toward lower layers; see ARCHITECTURE.md."
+              },
+              {
+                "regex": "^@/(?:App|index)(?:\\.[cm]?[jt]sx?)?(?:/|$)",
+                "message": "Composition roots must not be imported by lower layers; see ARCHITECTURE.md."
+              },
+              {
+                "regex": "^\\./(?:App|index)(?:\\.[cm]?[jt]sx?)?(?:/|$)",
+                "message": "Composition roots must not be imported by lower layers; see ARCHITECTURE.md."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

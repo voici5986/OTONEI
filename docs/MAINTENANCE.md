@@ -80,6 +80,14 @@ pnpm run check:docs:impact --base HEAD~1 --head HEAD
 
 修改依赖、脚本、工具链等其他字段仍使用维护指南的常规规则；发版元数据旁边夹带的其他源码修改也需各自核对。这不是按提交标题放行，也不跳过检查。
 
+### 自动化依赖更新
+
+[`.github/dependabot.yml`](../.github/dependabot.yml) 会为 GitHub Actions 和 Docker 打开 PR，这些文件分别属于 `tooling-tests` 与 `deployment` 分组。机器人不会更新文档，也不会填写例外，因此这类 PR 的文档影响检查会失败——这是预期结果，不是误报。
+
+不要假设自己可以向 `dependabot/*` 分支推送：这取决于仓库权限与分支保护，本仓库没有验证过；机器人更新版本时还会强推自己的分支，可能丢弃人工提交。可复现的做法是另建人工分支：基于机器人的提交在本仓库建立分支，运行同一范围的检查（`pnpm run check:docs:impact --base <目标分支> --head <人工分支> --merge-base`），把报告中的指纹和具体理由写入 `change-review.json`，提交后作为替代 PR，并关闭原机器人 PR。例外记录随人工分支保留，不依赖对机器人分支的写入权限。
+
+不要为此删除映射、放宽规则，或把文档改成没有内容变化的空更新。若希望减少手工，可在 dependabot 配置中关闭自动 rebase（`rebase-strategy: disabled`）以稳定分支内容；若希望完全免手工，需要在 CI 中对 `dependabot[bot]` 显式放行或调整分组归属。这两者都改变门禁或更新策略，应按[决策记录](decisions/README.md)说明范围与风险后再启用，当前均未启用。
+
 ### 远端强制与发布兼容
 
 2026-10-27 通过 GitHub 只读 API 核对：[main 分支](https://api.github.com/repos/voici5986/OTONEI/branches/main)返回 `protected: false`、必需状态检查关闭，[规则集](https://api.github.com/repos/voici5986/OTONEI/rulesets)为空。本轮未修改远端设置，新增工作流仍需随源码推送后运行。
