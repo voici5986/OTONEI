@@ -1,4 +1,9 @@
 {
   "version": 1,
-  "unchanged": {}
+  "unchanged": {
+    "tooling-tests": {
+      "fingerprint": "254af193f019ceac175c5e28bcdfd8922944d6ed68916fad45190f025be8cc2d",
+      "reason": "仅升级测试工具和代码格式化工具版本，验证脚本和执行流程未改变，已对照维护指南核对现有说明仍准确。"
+    }
+  }
 }
