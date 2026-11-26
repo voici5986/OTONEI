@@ -2,8 +2,8 @@
   "version": 1,
   "unchanged": {
     "tooling-tests": {
-      "fingerprint": "14abf197d3ba432f8bd4fc8ee2187d36ef341dffbd2281c0861873b05337c1f9",
-      "reason": "本次工作区变更仅涉及测试与工具依赖版本升级，以及把 Vitest setup 切换到 @testing-library/jest-dom/vitest 入口；验证脚本、执行流程和 MAINTENANCE.md 描述未改变，已对照实际内容核对现有说明仍准确。"
+      "fingerprint": "d1e0398b1c9cb822a129462edef659fdd814339be1765aafdea81aad6b52bb0b",
+      "reason": "本次仅升级开发依赖版本（@types/node、@types/react、lint-staged、oxfmt、oxlint、stylelint）及 pnpm 锁文件中的传递依赖；脚本、验证入口与工具配置未变，已对照 MAINTENANCE.md 核对现行说明仍准确。"
     }
   }
 }
