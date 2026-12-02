@@ -2,8 +2,8 @@
   "version": 1,
   "unchanged": {
     "tooling-tests": {
-      "fingerprint": "d1e0398b1c9cb822a129462edef659fdd814339be1765aafdea81aad6b52bb0b",
-      "reason": "本次仅升级开发依赖版本（@types/node、@types/react、lint-staged、oxfmt、oxlint、stylelint）及 pnpm 锁文件中的传递依赖；脚本、验证入口与工具配置未变，已对照 MAINTENANCE.md 核对现行说明仍准确。"
+      "fingerprint": "f27f8137f0f3c5e82f8e2173bf5513715ea6fbd901d24fb5d0757c4ceecc4f97",
+      "reason": "本次仅升级 commitlint、@types/node、@types/react、@vitest/coverage-v8、vitest、lint-staged、oxfmt、oxlint、vite 及 pnpm 锁文件中的传递依赖；构建与验证脚本、分层规则和维护流程未变，已对照 MAINTENANCE.md 核对现行说明仍准确。"
     }
   }
 }
