@@ -12,5 +12,16 @@ minimumReleaseAgeExclude:
   - vite@8.1.2
   - '@firebase/firestore@4.19.0'
   - firebase@13.1.0
+  - firebase-tools@15.38.0
 overrides:
   '@grpc/grpc-js': '1.14.6'
+  'firebase-tools>superstatic': '11.1.0'
+  'gaxios>uuid': '11.1.1'
+  'archiver-utils>glob': '14.0.7'
+  'workbox-build>glob': '15.0.0'
+  'exegesis>glob': '14.0.7'
+  'rimraf>glob': '14.0.7'
+  'glob@>=14>minimatch': '11.0.9'
+  '@google-cloud/pubsub>@opentelemetry/core': '2.8.0'
+  'firebase-tools>glob': '14.0.7'
+  'tinyexec': '1.4.0'
