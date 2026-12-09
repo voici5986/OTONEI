@@ -183,6 +183,8 @@ CI 会执行：
 - `pnpm run test:e2e:all`（仅构建一次隔离 Firebase 环境变量的生产资源，依次执行普通 Chromium 与 PWA 离线全套测试；每套使用新预览服务器，任一步失败立即停止）
 - `pnpm audit --prod`
 
+Pull request 和 `main` 推送由 `.github/workflows/ci.yml` 执行完整质量门禁，并按 GitHub 事件中的实际提交范围检查文档影响。Firestore 规则验证与容器冒烟分别由专用工作流按受影响文件触发；容器发布工作流收到 `v*` 标签后，会再次运行完整门禁，并要求标签指向 `main` 历史中的提交，验证通过后才构建并推送镜像。各工作流触发范围和部署行为见[维护指南](docs/MAINTENANCE.md)。
+
 `test:e2e` 和 `test:e2e:pwa` 仍可独立运行，各自重新构建。测试产物分别写入 `test-results/chromium/`、`test-results/pwa/`，CI HTML 报告分别位于 `playwright-report/chromium/`、`playwright-report/pwa/`。
 
 Firestore 规则与依赖、工具链变更另跑 Java 21 模拟器验证，命令为 `pnpm test:rules`；配置与手动部署选项见 [Firebase 指南](docs/guides/FIREBASE_SETUP.md)。

@@ -57,7 +57,7 @@ pnpm test:rules
 
 `test:rules` 使用锁文件中的 Firebase CLI 和规则测试依赖，启动 Firestore Emulator 并运行 `scripts/test-firestore-rules.mjs`。测试项目固定为 `demo-otonei-rules-test`，不需要 Firebase 凭证或真实云端项目。
 
-`.github/workflows/firestore-rules.yml` 在相关 PR、main 推送和手动运行时验证规则。手动运行默认仅验证；只有在 main 分支手动勾选 `deploy`，且验证成功后，才会使用 `FIREBASE_PROJECT_ID` 和 `FIREBASE_TOKEN` secrets 部署规则。显式请求部署但缺少凭证时，部署任务会失败。模拟器验证不代表真实云端部署与多设备同步已经验收。
+`.github/workflows/firestore-rules.yml` 在规则、Firebase 配置、工具链或规则测试相关文件变更的 PR／main 推送中运行验证，也支持手动运行。手动运行默认仅验证；只有在 main 分支手动勾选 `deploy`，且验证成功后，才会使用 `FIREBASE_PROJECT_ID` 和 `FIREBASE_TOKEN` secrets 部署规则。显式请求部署但缺少凭证时，部署任务会失败。同一分支的新验证可以取消旧验证；部署有独立并发组，不会被后续验证运行取消。模拟器验证不代表真实云端部署与多设备同步已经验收。
 
 ### 6. 设置环境变量
 

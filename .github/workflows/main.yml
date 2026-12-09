@@ -28,6 +28,17 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+
+      - name: Verify release commit belongs to main
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main; then
+            echo "::error::Release tags must point to a commit reachable from main."
+            exit 1
+          fi
 
       # 与 ci.yml 一致：pnpm 与 Node 都由 pnpm/setup v3 按 .node-version 安装。
       - name: Setup pnpm and Node.js
