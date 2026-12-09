@@ -2,8 +2,8 @@
   "version": 1,
   "unchanged": {
     "tooling-tests": {
-      "fingerprint": "b652c0188d3f876685cb0caddccef7bc72e750c89b9cf0cd397fe9da106b725d",
-      "reason": "本批仅升级 axios、@playwright/test、@testing-library/user-event、@vitejs/plugin-react、firebase-tools、stylelint、vite 与 pnpm 传递依赖，为 firebase-tools 15.38.0 增加供应链年龄豁免，补充部分传递依赖 overrides，并将 tinyexec 固定回 1.4.0 以保持 Windows 下 lint-staged 可用；脚本、分层规则、验证入口与维护流程未变，已对照 MAINTENANCE.md 核对现行说明仍准确。"
+      "fingerprint": "1c2a5a894c757f49fc526be0a0b9ea0707cf35c6aa0e57babd120427b2d7a891",
+      "reason": "本批只将 firebase-tools 固定为 15.38.1，并把 lint-staged 升至 17.7.0、oxfmt 升至 0.82.0、oxlint 升至 1.97.0、semantic-release 升至 26.0.2；pnpm-lock.yaml 同步各平台原生绑定包，以及 gaxios、google-auth-library、google-gax、hono、js-yaml 等传递依赖解析。脚本、分层规则、验证入口、GitHub 工作流与维护流程未改，已对照 MAINTENANCE.md 的“按改动选择验证”核对现行说明仍准确。"
     }
   }
 }
