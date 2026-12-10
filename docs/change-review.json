@@ -2,8 +2,8 @@
   "version": 1,
   "unchanged": {
     "tooling-tests": {
-      "fingerprint": "1c2a5a894c757f49fc526be0a0b9ea0707cf35c6aa0e57babd120427b2d7a891",
-      "reason": "本批只将 firebase-tools 固定为 15.38.1，并把 lint-staged 升至 17.7.0、oxfmt 升至 0.82.0、oxlint 升至 1.97.0、semantic-release 升至 26.0.2；pnpm-lock.yaml 同步各平台原生绑定包，以及 gaxios、google-auth-library、google-gax、hono、js-yaml 等传递依赖解析。脚本、分层规则、验证入口、GitHub 工作流与维护流程未改，已对照 MAINTENANCE.md 的“按改动选择验证”核对现行说明仍准确。"
+      "fingerprint": "4ecf3039367db26d26352d7863dc8189dd2eedda59fdcbf4bd3263f8bcf27825",
+      "reason": "本批只将 vite 声明从 ^8.4.1 升至 ^8.4.2，pnpm-lock.yaml 同步 vite 8.4.2、rolldown 1.3.4→1.4.0 及全平台原生绑定、rollup 4.70.0→4.70.1 及全平台原生绑定、Babel 7.29.17→7.29.18、@oxc-project/types 0.160.0→0.161.0、conventional-commits-parser 7.1.4→7.1.5、conventional-changelog-angular 9.4.0→9.4.1，并更新 baseline-browser-mapping、electron-to-chromium、form-data、jose、yargs 等传递依赖解析。脚本、分层规则、验证入口、GitHub 工作流与维护流程未改，已对照 MAINTENANCE.md 的“按改动选择验证”核对现行说明仍准确。"
     }
   }
 }
