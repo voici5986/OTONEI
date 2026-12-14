@@ -4,10 +4,12 @@ Describe the problem and resulting behavior.
 
 ## Documentation impact
 
-List the affected ownership groups and corresponding authoritative documents updated.
-If documentation remains accurate, record a specific explanation and the current group
-fingerprint in `docs/change-review.json`. Run `pnpm run check:docs:impact`
-against the same snapshot/range being reviewed; unrelated or historical Markdown does not count.
+Run `pnpm run check:docs:impact` against the range under review. List the reported groups
+and the authoritative documents updated. If a reported group's documentation remains
+accurate, record the reason and current fingerprint in `docs/change-review.json`.
+
+Routine updates covered by the [maintenance exemptions](../docs/MAINTENANCE.md) need no
+`tooling-tests` documentation or fingerprint. Document any actual changes to behavior or workflows.
 
 ## Validation
 

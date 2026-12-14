@@ -22,13 +22,24 @@
 | 部署、PWA、构建与环境变量    | 部署指南                    |
 | 工具链、测试与自动化         | 本维护指南                  |
 
-具体分组、重叠关系和文档候选以映射文件为准；没有映射的非文档文件默认要求核对维护指南。一个改动可能影响多个分组，每组都需要对应文档的变更或有效例外。规则变更同时核对变更前后的映射，不能直接删除旧规则来绕过本次影响。
+具体分组、重叠关系和文档候选以映射文件为准。检查同时核对变更前后的映射，没有映射的非文档文件默认要求核对维护指南。扣除下述自动豁免的文件后，报告中的每个分组都需要对应文档的变更或有效例外。
+
+### 例行维护的自动豁免
+
+`check:docs:impact` 按所选快照的实际差异判断。所有豁免都要求文件为普通文件，Git 状态为 `M`，路径和模式不变，修改前后均为非空且不含 NUL 的 UTF-8 文本。符合以下条件的文件不计入 `tooling-tests` 的来源和指纹，无需为此更新维护指南或在 `change-review.json` 填写理由。
+
+- [`package.json`](../package.json) 仅做不改变语义的 JSON 格式调整，或升级 `dependencies`、`devDependencies` 中已有依赖的稳定版本。精确版本、`^` 或 `~` 前缀需保持一致，允许跨主版本升级。增删依赖、跨类别移动、降级、预发布版本、来源或版本表达方式变化、其他字段修改均需核对。纯发版版本号递增另按下文的 CHANGELOG 规则处理。
+- [`pnpm-lock.yaml`](../pnpm-lock.yaml) 满足上述文件条件即可整体豁免，包括 `lockfileVersion`、`settings` 和锁文件内的 `overrides` 变化。文档检查不解析锁文件。CI 使用 `pnpm install --frozen-lockfile` 检查安装一致性，维护者仍需审阅差异并按下文执行依赖审计。
+- [`pnpm-workspace.yaml`](../pnpm-workspace.yaml) 仅按上述版本规则升级顶层 `overrides` 中已有条目的值，选择器、结构及其他配置保持不变。增删条目、修改作用范围、`allowBuilds`、`ignoredBuiltDependencies`、`minimumReleaseAge` 或 `minimumReleaseAgeExclude` 均需核对。
+- [GitHub Actions 工作流](../.github/workflows) 目录直属的 `.yml` 或 `.yaml` 文件，仅更新同一路径的远程 `uses` 引用的 40 位提交 SHA，可同步更新该行版本注释。支持一批更新多个引用。仅改注释、更换 Action、改用标签或短 SHA、调整权限、触发条件、输入或执行命令均需核对。
+
+工作区配置和 Actions 工作流只识别仓库常用的缩进式 YAML 写法。这两类文件及 `package.json` 如有无法识别的结构或混入其他改动，整份文件回到常规检查。同组其余文件及其他分组仍按映射核对。例如在 `pnpm-workspace.yaml` 新增 override 并更新锁文件，`tooling-tests` 仍会报告 `pnpm-workspace.yaml`。即使自动放行，升级实际影响应用行为、开发方式、架构或部署契约时，仍应同步相关文档。决策依据见 [ADR 0004](decisions/0004-documentation-maintenance-exemptions.md)。
 
 ### 日常操作
 
 1. 修改后运行 `pnpm run check:docs:impact`。它比较 `HEAD` 与整个工作区，包含未忽略的新文件，报告影响分组、对应文档与当前内容指纹；缺少证据时会失败并给出修复信息。
-2. 在同一变更中更新相关权威说明。改变职责、接口或用户行为时说明新行为；现状未变化时不靠批量修改日期制造更新记录。
-3. 若只是内部修复且现有说明仍准确，在 [change-review.json](change-review.json)中填写该组的指纹及具体理由。文件只保存当前变更的记录，历史由 Git 保留。
+2. 针对报告中的分组，在同一变更中更新相关权威说明。改变职责、接口或用户行为时说明新行为，避免批量修改日期制造更新记录。
+3. 若报告中的某组现有说明仍准确，在 [change-review.json](change-review.json)中填写该组的指纹及具体理由。文件只保存当前变更的记录，历史由 Git 保留。
 4. 暂存需要提交的文件后运行 `pnpm run check:docs:impact --staged`。本地提交 hook 在 `lint-staged` 成功后执行这个检查；未暂存文档或例外不能放行已暂存代码。
 5. PR 的文档影响与验证部分按 [PR 模板](../.github/PULL_REQUEST_TEMPLATE.md)填写。CI 按 PR 的共同祖先到实际 head、或 main 推送事件的 before/after 检查；缺少所需历史或事件证据时失败，不能当作没有变化。
 
@@ -46,7 +57,7 @@
 }
 ```
 
-指纹绑定相关源码的路径、变更类型及修改前后内容；继续修改源码后，旧理由失效。工作区、暂存区和提交范围的内容可能不同，尤其暂存格式化或基线变化后应重新核对，不能混用报告。
+指纹绑定报告中相关源码的路径、变更类型及修改前后内容。继续修改这些源码后，旧理由失效。工作区、暂存区和提交范围的内容可能不同，尤其暂存格式化或基线变化后应重新核对，不能混用报告。
 
 检查一段已提交的改动：
 
@@ -56,9 +67,9 @@ pnpm run check:docs:impact --base HEAD~1 --head HEAD
 
 检查 PR 分支时使用真实基线与 head，并加 `--merge-base`；CI 使用 `--event` 读取事件中的 SHA，而非拿当前工作区替代 PR 内容。完整发布入口默认检查当前工作区，PR/main CI 另有提交范围检查。
 
-多次提交组成的 PR，其累计范围可能不同于某一次暂存范围。合并前基于实际 PR 基线重新报告；若累计变更仍无需更新文档，按该范围刷新理由和指纹，再将记录作为最后一项文档提交。指纹只绑定相关源码，单独提交这份记录不会使它失效；也可以在 PR 中直接更新对应说明。
+多次提交组成的 PR，其累计范围可能不同于某一次暂存范围。合并前基于实际 PR 基线重新检查。若报告中仍有分组需要人工例外，按该范围刷新理由和指纹，再将记录作为最后一项文档提交。指纹只绑定相关源码，单独提交这份记录不会使它失效。也可以在 PR 中直接更新对应说明。
 
-多个 PR 并行时都会写同一份 [change-review.json](change-review.json)，冲突是常态：变基后重新运行同一范围的检查，用新指纹整条覆盖该分组条目，不要手工合并两边的指纹。
+多个 PR 的人工例外可能在同一份 [change-review.json](change-review.json) 中冲突。变基后重新运行同一范围的检查，用新指纹整条覆盖该分组条目，不要手工合并两边的指纹。
 
 自动检查保证对应文档有修改证据或有绑定本次内容的说明；维护者仍需对照实现判断文档及理由是否准确。链接有效、文档被修改或测试通过，都不能单独证明文字语义与代码完全一致。
 
@@ -78,15 +89,19 @@ pnpm run check:docs:impact --base HEAD~1 --head HEAD
 
 映射中的 `versionOnlyChangelog` 为这类元数据更新指定发布说明：只有 `package.json` 的有效版本号递增、其余 JSON 内容完全相同，并且同一检查范围中的 CHANGELOG 内容确实更新时，CHANGELOG 才能承担这项文档责任。首次发版创建并写入发布说明的 CHANGELOG 同样有效；仅改文件模式、未暂存、缺失或删除的发布说明不能满足条件。
 
-修改依赖、脚本、工具链等其他字段仍使用维护指南的常规规则；发版元数据旁边夹带的其他源码修改也需各自核对。这不是按提交标题放行，也不跳过检查。
+若同一份 `package.json` 同时修改项目版本号和依赖、脚本或工具链字段，仍需按 `tooling-tests` 核对维护指南。其他文件各自判定。
 
-### 自动化依赖更新
+### 间接依赖与临时 override
 
-[`.github/dependabot.yml`](../.github/dependabot.yml) 会为 GitHub Actions 和 Docker 打开 PR，这些文件分别属于 `tooling-tests` 与 `deployment` 分组。机器人不会更新文档，也不会填写例外，因此这类 PR 的文档影响检查会失败——这是预期结果，不是误报。
+优先升级直接依赖以获取上游修复。Firebase CLI 或 Workbox 尚未引入间接依赖的安全修复时，可在 `pnpm-workspace.yaml` 的 `overrides` 中临时限定受影响的路径，例如 `firebase-tools>tar` 或 `workbox-build>glob`。新增条目需要核对 `tooling-tests`。用 `pnpm why <包名>` 确认实际依赖链。涉及开发依赖时用 `pnpm audit` 核对，发布流程中的 `pnpm audit --prod` 只覆盖生产依赖。
 
-不要假设自己可以向 `dependabot/*` 分支推送：这取决于仓库权限与分支保护，本仓库没有验证过；机器人更新版本时还会强推自己的分支，可能丢弃人工提交。可复现的做法是另建人工分支：基于机器人的提交在本仓库建立分支，运行同一范围的检查（`pnpm run check:docs:impact --base <目标分支> --head <人工分支> --merge-base`），把报告中的指纹和具体理由写入 `change-review.json`，提交后作为替代 PR，并关闭原机器人 PR。例外记录随人工分支保留，不依赖对机器人分支的写入权限。
+上游修复后移除临时 override，更新锁文件并确认相关路径仍解析到修复版本。增删条目时按影响验证 Firebase CLI 的规则测试或 Workbox 的生产构建与 PWA 测试。
 
-不要为此删除映射、放宽规则，或把文档改成没有内容变化的空更新。若希望减少手工，可在 dependabot 配置中关闭自动 rebase（`rebase-strategy: disabled`）以稳定分支内容；若希望完全免手工，需要在 CI 中对 `dependabot[bot]` 显式放行或调整分组归属。这两者都改变门禁或更新策略，应按[决策记录](decisions/README.md)说明范围与风险后再启用，当前均未启用。
+### Dependabot 更新
+
+[Dependabot](../.github/dependabot.yml) 每周检查 GitHub Actions 与 Docker 基础镜像。满足上述条件的 Actions 固定 SHA 更新（包括安全更新）可直接通过该项文档检查。其他工作流配置变化仍归 `tooling-tests`。Docker 基础镜像更新仍按 `deployment` 核对[部署指南](guides/CLOUDFLARE_DEPLOY.md)。两类 PR 均需审核，自动豁免仅涉及文档责任。
+
+若 PR 缺少文档证据，可基于机器人提交另建人工分支，运行 `pnpm run check:docs:impact --base <目标分支> --head <人工分支> --merge-base`。按报告更新对应文档，或在说明仍准确时记录具体理由和指纹，再提交替代 PR。这样可避免依赖 `dependabot/*` 分支写入权限或因机器人重建分支丢失人工提交。
 
 ### 远端强制与发布兼容
 
@@ -119,7 +134,9 @@ GitHub Actions 均固定到完整提交 SHA，并为工作流与作业配置所�
 | 规则、代理与安全头   | `pnpm test:rules` 或代理/安全头单元测试，按实际修改选择                      | 规则需要 Java；代理在 Cloudflare、容器变更在 Docker 环境验收       |
 | PWA 与发布           | `pnpm run test:e2e:all`、生产构建                                            | 在目标部署验证 Service Worker 更新、旧客户端与离线恢复             |
 
-例如，核对同步数据约束：
+本地运行 `pnpm test:rules` 最低需要 Java 21，推荐 Java 25 LTS。[规则验证工作流](../.github/workflows/firestore-rules.yml) 当前使用 Java 21。升级 Firebase CLI 时，按 [Firebase 指南](guides/FIREBASE_SETUP.md)核对模拟器的 Java 版本要求。
+
+可用以下命令核对同步数据约束。
 
 ```sh
 pnpm exec vitest run src/test/storage.test.js src/test/syncService.test.js src/test/syncContext.test.jsx src/test/favoritesContext.test.tsx
@@ -130,7 +147,7 @@ pnpm exec vitest run src/test/storage.test.js src/test/syncService.test.js src/t
 ## 自动检查能保证什么
 
 - `check:docs` 检查当前维护文档中本地链接的目标是否存在，包括源码和文档引用；不请求外网，也不证明标题锚点、文字内容或 Mermaid 图与代码一致。维护范围见[文档入口](README.md)。
-- `check:docs:impact` 检查同一工作区、暂存区或提交范围中的文档影响证据；例外必须绑定实际源码内容，具体流程见上文。纯文档改动仍检查当前文档配置和目标是否存在。
+- `check:docs:impact` 在同一工作区、暂存区或提交范围内判定自动豁免并检查其余文档影响证据。人工例外必须绑定实际源码内容。即使所有文件都获豁免或只改文档，仍会校验文档配置和目标是否存在。
 - `lint` 包含当前分层的静态引用限制与循环依赖检查。允许的依赖、现状例外及适用范围见[架构说明](../ARCHITECTURE.md)，具体配置以 [Oxlint 配置](../.oxlintrc.json)为准。运行时事件和动态拼接路径仍需人工核对。
 - `typecheck` 仍是渐进式：当前 `checkJs: false`，通过不代表全部 JavaScript 数据接口都经过类型检查。
 - `test:maintenance` 使用临时 Git 仓库验证影响检查的范围和失败行为，并复制实际 lint 配置验证分层、别名、缓存例外、组合入口和循环依赖规则。它不修改本仓库暂存区。

@@ -62,11 +62,52 @@ function fixture(t) {
   return { root, git, write, check, map, baseline, commit, exception };
 }
 
+const workspace = `packages:
+  - 'apps/*'
+allowBuilds:
+  esbuild: false
+ignoredBuiltDependencies:
+  - esbuild
+minimumReleaseAgeExclude:
+  - vite@1.0.0
+overrides:
+  'glob@>=14>minimatch': '11.0.9'
+  'firebase-tools>tar': '8.1.7'
+`;
+const workflowFile = '.github/workflows/ci.yml';
+const pin = `actions/checkout@${'a'.repeat(40)}`;
+const revision = `actions/checkout@${'b'.repeat(40)}`;
+const workflow = `name: CI
+on:
+  push:
+    tags:
+      - 'v*'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ${pin} # v1.0.0
+        with:
+          persist-credentials: false
+      - name: Verify
+        run: node scripts/verify.mjs
+        env:
+          MODE: test
+`;
+
 function releaseFixture(t) {
   const f = fixture(t);
   f.map.groups.push({
     id: 'tooling-tests',
-    sources: ['package.json', 'scripts/**'],
+    sources: [
+      'package.json',
+      'pnpm-lock.yaml',
+      'pnpm-workspace.yaml',
+      'scripts/**',
+      '.github/workflows/**',
+    ],
     docs: ['docs/maintenance.md'],
     versionOnlyChangelog: 'CHANGELOG.md',
   });
@@ -76,8 +117,12 @@ function releaseFixture(t) {
     version: '1.2.3',
     scripts: { test: 'node --test' },
     dependencies: { example: '^1.0.0' },
+    devDependencies: { tool: '~3.3.0' },
   };
   f.write('package.json', f.package);
+  f.write('pnpm-lock.yaml', "lockfileVersion: '9.0'\nimporters: {}\n");
+  f.write('pnpm-workspace.yaml', workspace);
+  f.write(workflowFile, workflow);
   f.write('CHANGELOG.md', '# Changelog\n');
   f.baseline = f.commit();
   return f;
@@ -177,7 +222,6 @@ test('release versions must advance strict SemVer without build metadata', (t) =
   const f = releaseFixture(t);
   f.write('CHANGELOG.md', 'Release notes');
   for (const version of [
-    '1.2.3',
     '1.2.2',
     '1.2.3-rc.1',
     '01.3.0',
@@ -213,7 +257,7 @@ test('release prerelease precedence follows numeric, lexical, and stable SemVer 
     f.write('package.json', JSON.stringify({ ...f.package, version }, null, 2));
     assert.deepEqual(f.check().problems, [], version);
   }
-  for (const version of ['1.3.0-alpha.8', '1.3.0-alpha', '1.3.0-9', '1.3.0-alpha.9']) {
+  for (const version of ['1.3.0-alpha.8', '1.3.0-alpha', '1.3.0-9']) {
     f.write('package.json', JSON.stringify({ ...f.package, version }, null, 2));
     assert.match(f.check().problems.join('\n'), /tooling-tests/, version);
   }
@@ -236,6 +280,214 @@ test('invalid or missing prior package versions and malformed JSON never qualify
   }
   f.write('package.json', '{invalid');
   assert.match(f.check().problems.join('\n'), /tooling-tests/);
+});
+
+test('routine upgrades use the selected worktree, index, PR and push snapshots', (t) => {
+  const f = releaseFixture(t);
+  f.write('pnpm-lock.yaml', "lockfileVersion: '9.0'\nimporters: { changed: true }\n");
+  assert.deepEqual(f.check().reports, []);
+  f.write('package.json', {
+    ...f.package,
+    dependencies: { example: '^2.0.0' },
+    devDependencies: { tool: '~3.4.0' },
+  });
+  f.write('pnpm-workspace.yaml', workspace.replace('11.0.9', '11.0.13').replace('8.1.7', '8.1.8'));
+  f.write(workflowFile, workflow.replace(pin, revision));
+
+  assert.deepEqual(f.check().problems, []);
+  f.git('add', '.');
+  f.write('package.json', { ...f.package, scripts: { test: 'node run.mjs' } });
+  assert.match(f.check().problems.join('\n'), /tooling-tests/);
+  assert.deepEqual(f.check('--staged').problems, []);
+  f.git('commit', '-m', 'routine maintenance');
+  const head = f.git('rev-parse', 'HEAD');
+  assert.deepEqual(f.check('--base', f.baseline, '--head', head).problems, []);
+  f.write('event.json', { pull_request: { base: { sha: f.baseline }, head: { sha: head } } });
+  assert.deepEqual(f.check('--event', 'event.json').problems, []);
+  f.write('event.json', { ref: 'refs/heads/main', before: f.baseline, after: head });
+  assert.deepEqual(f.check('--event', 'event.json').problems, []);
+  f.git('add', 'package.json');
+  f.git('commit', '-m', 'change the test command');
+  const mixed = f.git('rev-parse', 'HEAD');
+  f.write('event.json', { pull_request: { base: { sha: f.baseline }, head: { sha: mixed } } });
+  assert.match(f.check('--event', 'event.json').problems.join('\n'), /tooling-tests/);
+  f.write('event.json', { ref: 'refs/heads/main', before: head, after: mixed });
+  assert.match(f.check('--event', 'event.json').problems.join('\n'), /tooling-tests/);
+});
+
+test('package JSON formatting-only changes bypass docs without changing semantic release behavior', (t) => {
+  const f = releaseFixture(t);
+  f.write('package.json', JSON.stringify(f.package, null, 4));
+  assert.deepEqual(f.check().problems, []);
+  f.git('add', 'package.json');
+  assert.deepEqual(f.check('--staged').problems, []);
+  const head = f.commit();
+  assert.deepEqual(f.check('--base', f.baseline, '--head', head).problems, []);
+});
+
+test('lockfile metadata, settings, and overrides changes are intentionally exempt', (t) => {
+  const f = releaseFixture(t);
+  const cases = [
+    [
+      "lockfileVersion: '9.0'\nimporters: {}\n# baseline\n",
+      "lockfileVersion: '10.0'\nimporters: {}\n# baseline\n",
+    ],
+    [
+      "lockfileVersion: '9.0'\nsettings:\n  autoInstallPeers: true\n# baseline\n",
+      "lockfileVersion: '9.0'\nsettings:\n  autoInstallPeers: false\n# baseline\n",
+    ],
+    [
+      "lockfileVersion: '9.0'\noverrides:\n  vite: 8.4.2\n# baseline\n",
+      "lockfileVersion: '9.0'\noverrides:\n  vite: 8.4.3\n# baseline\n",
+    ],
+  ];
+  for (const [before, after] of cases) {
+    f.write('pnpm-lock.yaml', before);
+    f.commit();
+    f.write('pnpm-lock.yaml', after);
+    assert.deepEqual(f.check().reports, []);
+  }
+});
+
+test('adding, removing, moving, sourcing, or downgrading a dependency stays gated', (t) => {
+  const f = releaseFixture(t);
+  const changes = [
+    { dependencies: { ...f.package.dependencies, added: '^1.0.0' } },
+    { dependencies: {} },
+    { dependencies: {}, devDependencies: { ...f.package.devDependencies, example: '^1.0.0' } },
+    { dependencies: { example: 'npm:example@^2.0.0' } },
+    { dependencies: { example: 'git+https://example.invalid/repo.git' } },
+    { dependencies: { example: '^0.9.0' } },
+    { dependencies: { example: '2.0.0' } },
+    { dependencies: { example: '^2.0.0-rc.1' } },
+    { dependencies: { example: ['^1.0.1'] } },
+    { dependencies: { example: '^2.0.0' }, engines: { node: '>=30' } },
+    { packageManager: 'pnpm@12.0.0' },
+  ];
+  for (const change of changes) {
+    f.write('package.json', { ...f.package, ...change });
+    assert.match(f.check().problems.join('\n'), /tooling-tests/);
+  }
+  f.write(
+    'package.json',
+    JSON.stringify(f.package).replace('"^1.0.0"', '"^1.0.0","example":"^1.0.1"')
+  );
+  assert.match(f.check().problems.join('\n'), /tooling-tests/);
+});
+
+test('lockfile creation, deletion, mode changes and binary data remain gated', (t) => {
+  const f = releaseFixture(t);
+  f.git('config', 'core.filemode', 'false');
+  f.git('update-index', '--chmod=+x', 'pnpm-lock.yaml');
+  assert.match(f.check('--staged').problems.join('\n'), /tooling-tests/);
+  assert.match(f.check().problems.join('\n'), /tooling-tests/);
+  f.git('reset', '-q', 'HEAD', '--', 'pnpm-lock.yaml');
+  f.write('pnpm-lock.yaml', "lockfileVersion: '9.0'\n\0");
+  assert.match(f.check().problems.join('\n'), /tooling-tests/);
+  rmSync(path.join(f.root, 'pnpm-lock.yaml'));
+  assert.match(f.check().problems.join('\n'), /tooling-tests/);
+  f.commit();
+  f.write('pnpm-lock.yaml', "lockfileVersion: '9.0'\n");
+  assert.match(f.check().problems.join('\n'), /tooling-tests/);
+});
+
+test('workspace override additions, removals, and security configuration remain gated', (t) => {
+  const f = releaseFixture(t);
+  const original = workspace.replace('11.0.9', '11.0.13');
+  for (const value of [
+    original + "  extra: '2.0.0'\n",
+    original.replace("  'firebase-tools>tar': '8.1.7'\n", ''),
+    original.replace('glob@>=14>', 'glob@>=15>'),
+    original.replace('8.1.7', '8.1.6'),
+    'minimumReleaseAge: 1440\n' + original,
+    original.replace('  esbuild: false', '  esbuild: true'),
+    original.replace('  - esbuild', '  - protobufjs'),
+    original.replace('  - vite@1.0.0', '  - vite@1.1.0'),
+  ]) {
+    f.write('pnpm-workspace.yaml', value);
+    assert.match(f.check().problems.join('\n'), /tooling-tests/);
+  }
+});
+
+test('workflow revision updates allow quoted branch filters but reject config and command edits', (t) => {
+  const f = releaseFixture(t);
+  const shaUpdate = workflow.replace(pin, revision).replace('# v1.0.0', '# v2.0.0');
+  f.write(workflowFile, shaUpdate);
+  assert.deepEqual(f.check().problems, []);
+  for (const mixed of [
+    shaUpdate.replace('contents: read', 'contents: write'),
+    shaUpdate.replace('persist-credentials: false', 'persist-credentials: true'),
+    shaUpdate.replace('run: node scripts/verify.mjs', 'run: echo changed'),
+    shaUpdate.replace("      - 'v*'", "      - 'release'"),
+    shaUpdate.replace('          MODE: test', '          MODE: production'),
+    workflow.replace('# v1.0.0', '# v2.0.0'),
+    shaUpdate.replace('actions/checkout', 'actions/setup-node'),
+    shaUpdate.replace(revision, 'actions/checkout@v2'),
+    shaUpdate.replace(revision, revision.slice(0, -1)),
+  ]) {
+    f.write(workflowFile, mixed);
+    assert.match(f.check().problems.join('\n'), /tooling-tests/);
+  }
+});
+
+test('local paths, duplicate keys and YAML text are never treated as revisions', (t) => {
+  const f = releaseFixture(t);
+  const examples = {
+    'pnpm-workspace.yaml': workspace + "  'firebase-tools>tar': '8.1.7'\n",
+    '.github/workflows/local.yaml': workflow.replace('actions/checkout', './.github/actions/build'),
+    '.github/workflows/duplicate.yml': workflow.replace(
+      `- uses: ${pin}`,
+      `- uses: ${pin}\n        uses: ${pin}`
+    ),
+    '.github/workflows/command.yml': workflow.replace(
+      'run: node scripts/verify.mjs',
+      `run: |\n          uses: ${pin}`
+    ),
+    '.github/workflows/input.yml': workflow.replace('persist-credentials: false', `uses: ${pin}`),
+  };
+  for (const [file, value] of Object.entries(examples)) f.write(file, value);
+  f.commit();
+  for (const [file, value] of Object.entries(examples)) {
+    f.write(file, value.replace('8.1.7', '8.1.8').replaceAll('a'.repeat(40), 'b'.repeat(40)));
+  }
+  assert.deepEqual(
+    f.check().reports[0].sources.map((source) => source.path),
+    Object.keys(examples).sort()
+  );
+});
+
+test('ordinary upgrades do not affect another tooling source fingerprint or business obligations', (t) => {
+  const f = releaseFixture(t);
+  f.write('scripts/maintenance.mjs', 'changed tool behavior');
+  const [tool] = f.check().reports;
+  f.write('package.json', { ...f.package, dependencies: { example: '^2.0.0' } });
+  f.write('src/code.js', 'business behavior changed');
+  const mixed = f.check();
+  assert.deepEqual(
+    mixed.reports.find((report) => report.id === 'tooling-tests'),
+    tool
+  );
+  assert.match(mixed.problems.join('\n'), /source:/);
+});
+
+test('maintenance exemptions preserve ownership in either version of the map', (t) => {
+  const f = releaseFixture(t);
+  for (const [sources, version] of [
+    [['src/**', 'package.json'], '^2.0.0'],
+    [['src/**'], '^2.1.0'],
+  ]) {
+    f.map.groups[0].sources = sources;
+    f.write('docs/documentation-map.json', f.map);
+    f.write('package.json', { ...f.package, dependencies: { example: version } });
+    const result = f.check();
+    assert.deepEqual(
+      result.reports.map((report) => report.id),
+      ['policy', 'source']
+    );
+    assert.equal(result.reports[1].sources[0].path, 'package.json');
+    assert.match(result.problems.join('\n'), /source:/);
+    f.commit();
+  }
 });
 
 test('configured release changelog is required even without source changes', (t) => {

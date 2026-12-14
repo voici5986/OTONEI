@@ -48,7 +48,7 @@
 - 规则先上线后，新客户端可以为尚未升级的旧文档补上版本字段。发布前仍需验证目标环境的实际规则与新旧客户端兼容性。
 - 已升级文档不允许旧客户端剥离版本保护。旧客户端更新这类文档时会被规则拒绝，用户需要刷新到兼容版本。因此客户端回退前必须检查同步协议兼容性，不能只回退静态文件或放宽规则。
 
-本地规则验证需要 Java 21、仓库 `.node-version` 指定的 Node 26 和 pnpm 12：
+本地规则验证需要 Node 26 和 pnpm 12。Firestore Emulator 最低需要 Java 21，推荐 Java 25 LTS。Firebase CLI 15.39.0 在 Java 21 至 24 上会显示弃用提示，仍可启动模拟器。
 
 ```sh
 pnpm install --frozen-lockfile
@@ -57,7 +57,9 @@ pnpm test:rules
 
 `test:rules` 使用锁文件中的 Firebase CLI 和规则测试依赖，启动 Firestore Emulator 并运行 `scripts/test-firestore-rules.mjs`。测试项目固定为 `demo-otonei-rules-test`，不需要 Firebase 凭证或真实云端项目。
 
-`.github/workflows/firestore-rules.yml` 在规则、Firebase 配置、工具链或规则测试相关文件变更的 PR／main 推送中运行验证，也支持手动运行。手动运行默认仅验证；只有在 main 分支手动勾选 `deploy`，且验证成功后，才会使用 `FIREBASE_PROJECT_ID` 和 `FIREBASE_TOKEN` secrets 部署规则。显式请求部署但缺少凭证时，部署任务会失败。同一分支的新验证可以取消旧验证；部署有独立并发组，不会被后续验证运行取消。模拟器验证不代表真实云端部署与多设备同步已经验收。
+[规则验证工作流](../../.github/workflows/firestore-rules.yml) 使用 Java 21，在规则、Firebase 配置、工具链或规则测试相关文件变更的 PR／main 推送中运行。当前 CLI 的弃用提示说明，16.x 计划停止支持低于 25 的 Java 版本。升级到 16.x 时需核对实际最低版本，并同步调整本地和 CI 环境。
+
+工作流也支持手动运行，默认仅验证。只有在 main 分支手动勾选 `deploy`，且验证成功后，才会使用 `FIREBASE_PROJECT_ID` 和 `FIREBASE_TOKEN` secrets 部署规则。显式请求部署但缺少凭证时，部署任务会失败。同一分支的新验证可以取消旧验证。部署有独立并发组，不会被后续验证运行取消。模拟器验证不代表真实云端部署与多设备同步已经验收。
 
 ### 6. 设置环境变量
 

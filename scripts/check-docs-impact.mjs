@@ -1,3 +1,4 @@
+import { isUtf8 } from 'node:buffer';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -45,19 +46,169 @@ function advancesVersion(before, after) {
   return false;
 }
 
+function versionRangeUpdate(before, after) {
+  if (typeof before !== 'string' || typeof after !== 'string') return false;
+  const stable = /^([~^]?)([\d.]+)$/;
+  const old = stable.exec(before);
+  const next = stable.exec(after);
+  return !!old && !!next && old[1] === next[1] && advancesVersion(old[2], next[2]);
+}
+
+function isRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function parsePackage(text) {
+  text = text.toString('utf8');
+  const pkg = JSON.parse(text);
+  // Each colon outside a JSON string denotes one property. Duplicate keys
+  // disappear on parsing, so a round trip would lose at least one property.
+  const propertyCount = (json) => json.replace(/"(?:[^"\\]|\\.)*"/g, '').split(':').length - 1;
+  return isRecord(pkg) && propertyCount(text) === propertyCount(JSON.stringify(pkg)) ? pkg : null;
+}
+
+function packageMaintenanceOnly(before, after) {
+  try {
+    const oldPackage = parsePackage(before);
+    const newPackage = parsePackage(after);
+    if (!oldPackage || !newPackage) return false;
+    // The order of conditions or overlapping globs can affect resolution and execution.
+    for (const key of ['exports', 'imports', 'lint-staged']) {
+      if (JSON.stringify(oldPackage[key]) !== JSON.stringify(newPackage[key])) return false;
+    }
+    // Normalize only upgrades of existing keys. Everything else must compare equal.
+    for (const category of ['dependencies', 'devDependencies']) {
+      const old = oldPackage[category];
+      const next = newPackage[category];
+      if (old === undefined && next === undefined) continue;
+      if (!isRecord(old) || !isRecord(next)) return false;
+      for (const [name, version] of Object.entries(old)) {
+        if (typeof version !== 'string' || !Object.hasOwn(next, name)) return false;
+        if (versionRangeUpdate(version, next[name])) next[name] = version;
+      }
+    }
+    return isDeepStrictEqual(oldPackage, newPackage);
+  } catch {
+    return false;
+  }
+}
+
+function overrideUpdate(before, after) {
+  const version = /^(['"]?)([~^]?[\d.]+)\1( *| +#.*)$/;
+  const old = version.exec(before);
+  const next = version.exec(after);
+  return (
+    !!old &&
+    !!next &&
+    old[1] === next[1] &&
+    old[3] === next[3] &&
+    versionRangeUpdate(old[2], next[2])
+  );
+}
+
+function actionUpdate(before, after) {
+  // Only remote owner/repo[/path] references. A local path can itself contain '@'.
+  const pinned =
+    /^(['"]?)([\w-]+\/[\w.-]+(?:\/[\w.-]+)*)@([a-f\d]{40})\1(?: +# +v?\d+(?:\.\d+)*(?:[-+][\w.-]+)?)? *$/i;
+  const old = pinned.exec(before);
+  const next = pinned.exec(after);
+  return (
+    !!old &&
+    !!next &&
+    old[1] === next[1] &&
+    old[2] === next[2] &&
+    old[3].toLowerCase() !== next[3].toLowerCase()
+  );
+}
+
+// Walk the repository's indentation-based YAML subset once. Every changed line
+// must preserve its entire key prefix and replace only a recognized scalar.
+function yamlMaintenanceOnly(before, after, workflow) {
+  const lines = before.split(/\r?\n/);
+  const next = after.split(/\r?\n/);
+  if (lines.length !== next.length) return false;
+  const parents = [{ indent: -1, childIndent: 0, keys: new Set() }];
+  let blockIndent = Infinity;
+  let updated = false;
+  for (const [index, line] of lines.entries()) {
+    const changed = line !== next[index];
+    const leading = line.match(/^ */)[0].length;
+    if (leading > blockIndent || /^ *(?:#.*)?$/.test(line)) {
+      if (changed) return false;
+      continue;
+    }
+    blockIndent = Infinity;
+    while (parents.at(-1).indent >= leading) parents.pop();
+    const container = parents.at(-1);
+    container.childIndent ??= leading;
+    if (container.childIndent !== leading) return false;
+    let body = line.slice(leading);
+    let indent = leading;
+    if (body.startsWith('- ')) {
+      if (container.keys.size) return false;
+      container.sequence = true;
+      parents.push({ indent, key: '[]', childIndent: indent + 2, keys: new Set() });
+      indent += 2;
+      body = body.slice(2);
+    } else if (container.sequence) return false;
+    const mapping = /^(['"]?)([\w@./><=~^-]+)\1:(?: +(.*))?$/.exec(body);
+    if (!mapping) {
+      // Single-line list values such as paths, package names and the 'v*' tag filter.
+      if (changed || indent === leading || !/^(['"]?)[\w@./*-]+\1(?: +#.*)?$/.test(body))
+        return false;
+      continue;
+    }
+    const [, , key, raw = ''] = mapping;
+    const parent = parents.at(-1);
+    if (key === '<<' || parent.keys.has(key)) return false;
+    parent.keys.add(key);
+    if (changed) {
+      const prefix = line.slice(0, line.length - raw.length);
+      if (!next[index].startsWith(prefix)) return false;
+      const replacement = next[index].slice(prefix.length);
+      if (workflow) {
+        if (key !== 'uses' || parents[1]?.key !== 'jobs' || parents[2]?.key === '[]') return false;
+        const step = parents.length === 5 && parents[3].key === 'steps' && parent.key === '[]';
+        if ((parents.length !== 3 && !step) || !actionUpdate(raw, replacement)) return false;
+      } else if (
+        parents.length !== 2 ||
+        parent.key !== 'overrides' ||
+        !overrideUpdate(raw, replacement)
+      )
+        return false;
+      updated = true;
+    }
+    const value = raw.trimEnd();
+    if (!value || value.startsWith('#')) {
+      parents.push({ indent, key, keys: new Set() });
+    } else if (/^[|>][1-9+-]*(?: +#.*)?$/.test(value)) {
+      blockIndent = indent;
+    } else if (/^['"[{]/.test(value)) {
+      if (!/^(?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|\[[\w., */-]*\]|\{\})(?: +#.*)?$/.test(value))
+        return false;
+    } else if (/^[!&*?%@`|>]/.test(value)) return false;
+  }
+  return updated;
+}
+
+function maintenanceOnly({ path: file, before, after }) {
+  const workflow = /^\.github\/workflows\/[^/]+\.ya?ml$/.test(file);
+  if (!workflow && !['package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml'].includes(file))
+    return false;
+  if (![before, after].every((bytes) => bytes?.length && isUtf8(bytes) && !bytes.includes(0)))
+    return false;
+  // Deliberately exempt all existing lockfile text edits, including metadata,
+  // settings and overrides. pnpm/CI own lockfile parsing and consistency checks.
+  if (file === 'pnpm-lock.yaml') return true;
+  if (file === 'package.json') return packageMaintenanceOnly(before, after);
+  return yamlMaintenanceOnly(before.toString('utf8'), after.toString('utf8'), workflow);
+}
+
 function versionOnlyChange(before, after) {
   try {
-    const oldPackage = JSON.parse(before);
-    const newPackage = JSON.parse(after);
-    if (
-      !oldPackage ||
-      !newPackage ||
-      typeof oldPackage !== 'object' ||
-      typeof newPackage !== 'object' ||
-      Array.isArray(oldPackage) ||
-      Array.isArray(newPackage)
-    )
-      return false;
+    const oldPackage = parsePackage(before);
+    const newPackage = parsePackage(after);
+    if (!oldPackage || !newPackage) return false;
     const { version: oldVersion, ...oldContent } = oldPackage;
     const { version: newVersion, ...newContent } = newPackage;
     return advancesVersion(oldVersion, newVersion) && isDeepStrictEqual(oldContent, newContent);
@@ -280,7 +431,7 @@ export function checkImpact(root, args = []) {
     git(
       'diff',
       '--no-renames',
-      '--name-status',
+      '--raw',
       '-z',
       base,
       ...(committed ? [head] : staged ? ['--cached'] : []),
@@ -288,45 +439,50 @@ export function checkImpact(root, args = []) {
     )
   );
   const changes = new Map();
-  for (let i = 0; i < raw.length; i += 2) changes.set(raw[i + 1], raw[i]);
+  // With --no-renames each raw record has exactly one NUL-delimited path.
+  // Git reports chmod as M too. Use the selected snapshot's modes on every platform.
+  for (let i = 0; i < raw.length; i += 2) {
+    const [oldMode, newMode, , , status] = raw[i].slice(1).split(' ');
+    const regularEdit =
+      status === 'M' && oldMode === newMode && ['100644', '100755'].includes(oldMode);
+    changes.set(raw[i + 1], { status, regularEdit });
+  }
   if (!committed && !staged)
     for (const file of split(git('ls-files', '--others', '--exclude-standard', '-z')))
-      changes.set(file, 'A');
+      changes.set(file, { status: 'A' });
   const isDoc = (file) => file.endsWith('.md') || file === REVIEW;
   const matches = (file, pattern) =>
     pattern.endsWith('/**') ? file.startsWith(pattern.slice(0, -2)) : file === pattern;
-  function releaseChangelogUpdated(group, packageFile) {
+  function releaseChangelogUpdated(group, source) {
     const doc = group.versionOnlyChangelog;
     // `A` covers the first release that creates CHANGELOG.md; later releases modify it.
-    if (!doc || (changes.get(doc) !== 'M' && changes.get(doc) !== 'A')) return false;
+    if (!doc || !['M', 'A'].includes(changes.get(doc)?.status)) return false;
     const after = content(doc);
     if (after === null) return false;
     if (contentIdentity(doc, content(doc, true), true) === contentIdentity(doc, after))
       return false;
-    return versionOnlyChange(content(packageFile, true), content(packageFile));
+    return versionOnlyChange(source.before, source.after);
   }
   const groups = new Map();
-  for (const [file, status] of changes) {
+  for (const [file, { status, regularEdit }] of changes) {
     if (isDoc(file)) continue;
+    const source = { path: file, status, before: content(file, true), after: content(file) };
+    const maintenanceExempt = regularEdit && maintenanceOnly(source);
     const applicable = maps.flatMap((map) =>
       map.groups.filter((group) => group.sources.some((pattern) => matches(file, pattern)))
     );
     if (!applicable.length)
       for (const map of maps) applicable.push({ id: 'fallback', docs: [map.fallbackDoc] });
     for (const group of applicable) {
+      if (maintenanceExempt && group.id === 'tooling-tests') continue;
       if (!groups.has(group.id))
         groups.set(group.id, { sources: new Map(), requirements: new Map() });
       const affected = groups.get(group.id);
-      affected.sources.set(file, {
-        path: file,
-        status,
-        before: content(file, true),
-        after: content(file),
-      });
+      affected.sources.set(file, source);
       // A release's advancing version-only package edit documents itself in the
       // same snapshot's changelog. Other sources retain their normal obligations.
       const docs =
-        file === 'package.json' && releaseChangelogUpdated(group, file)
+        file === 'package.json' && releaseChangelogUpdated(group, source)
           ? [group.versionOnlyChangelog]
           : group.docs;
       affected.requirements.set(JSON.stringify(docs), docs);

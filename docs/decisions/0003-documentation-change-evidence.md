@@ -13,6 +13,8 @@
 
 用 [documentation-map.json](../documentation-map.json)将源码／配置分组映射到对应权威文档。每个受影响分组需要同一变更范围内的文档更新；现有说明仍准确时，在 [change-review.json](../change-review.json)记录具体理由与内容指纹，供审查。该文件只保存当前记录，历史由 Git 保存。
 
+[ADR 0004](0004-documentation-maintenance-exemptions.md) 补充了 `tooling-tests` 分组中例行维护的自动豁免条件。
+
 指纹包含相关路径、变更类型与修改前后的 Git 内容标识，工作区文本使用 Git 的规范化规则处理换行，二进制保留原始差异。暂存区读取索引，CI 读取事件中的真实提交范围；所需历史、规则或文档缺失时失败。修改规则时同时核对前后映射，避免丢失原有文档责任。
 
 实现入口：[检查脚本](../../scripts/check-docs-impact.mjs)、[提交 hook](../../.husky/pre-commit)、[CI](../../.github/workflows/ci.yml)。操作与例外格式统一维护在[维护指南](../MAINTENANCE.md)。

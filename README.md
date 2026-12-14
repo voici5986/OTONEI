@@ -163,7 +163,7 @@ docs/           设计规范、指南与参考文档
 
 接手维护先读当前架构与维护指南；改动界面代码前再读 `UI_DESIGN_SPEC.md`。`docs/archive/` 和带日期的历史评估用于理解背景，现行依据及适用范围见文档总入口。
 
-代码与文档在同一变更中核对；[文档影响规则](docs/documentation-map.json)把代码范围映射到对应说明。本地提交检查暂存内容，PR/main CI 检查事件对应的提交范围。若文档仍然准确，需要在 `docs/change-review.json` 提供绑定本次代码内容的理由，操作见[维护指南](docs/MAINTENANCE.md)。AI 协作规则也已写入 [AGENTS.md](AGENTS.md)。
+代码与文档在同一变更中核对；[文档影响规则](docs/documentation-map.json)把代码范围映射到对应说明。依赖普通版本递增、锁文件内容修改、已有 override 版本递增及 Actions 完整 SHA 更新，在规定边界内可豁免 `tooling-tests` 文档责任；其他变更仍按映射检查。本地提交检查暂存内容，PR/main CI 检查事件对应的提交范围。人工例外需在 `docs/change-review.json` 提供绑定本次代码内容的理由，操作见[维护指南](docs/MAINTENANCE.md)。AI 协作规则也已写入 [AGENTS.md](AGENTS.md)。
 
 ## 质量检查
 
@@ -187,7 +187,7 @@ Pull request 和 `main` 推送由 `.github/workflows/ci.yml` 执行完整质量�
 
 `test:e2e` 和 `test:e2e:pwa` 仍可独立运行，各自重新构建。测试产物分别写入 `test-results/chromium/`、`test-results/pwa/`，CI HTML 报告分别位于 `playwright-report/chromium/`、`playwright-report/pwa/`。
 
-Firestore 规则与依赖、工具链变更另跑 Java 21 模拟器验证，命令为 `pnpm test:rules`；配置与手动部署选项见 [Firebase 指南](docs/guides/FIREBASE_SETUP.md)。
+`pnpm test:rules` 使用 Firestore Emulator 验证规则，最低需要 Java 21，推荐 Java 25 LTS。当前 CI 使用 Java 21。配置与手动部署选项见 [Firebase 指南](docs/guides/FIREBASE_SETUP.md)。
 
 容器相关源码或配置变更会运行单架构 Container Smoke：只构建本地镜像，检查 Nginx 配置、首页、静态资源、安全头和路由回退。安装 Docker 后也可手动执行：
 
@@ -196,7 +196,7 @@ docker build --tag otonei-smoke .
 pnpm test:container otonei-smoke
 ```
 
-Dependabot 每周检查 GitHub Actions 与 Docker 基础镜像更新，更新通过 PR 审核，不自动合并。Node 主版本仍由 `.node-version` 与 `engines.node` 约束。
+Dependabot 每周检查 GitHub Actions 与 Docker 基础镜像更新，均通过 PR 审核且不自动合并。满足文档影响检查条件的 Actions 完整 SHA 更新可豁免 `tooling-tests` 文档责任；Docker 更新仍按 `deployment` 门禁及部署文档核对。Node 主版本仍由 `.node-version` 与 `engines.node` 约束。
 
 Oxlint/Oxfmt 现在是正式质量门禁；ESLint/Prettier 配置和依赖已移除。
 `format:check` 遵循 Oxfmt 和 `.gitignore` 规则，自动跳过依赖、构建产物和覆盖率目录。
