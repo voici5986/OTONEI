@@ -1,4 +1,9 @@
 {
   "version": 1,
-  "unchanged": {}
+  "unchanged": {
+    "tooling-tests": {
+      "fingerprint": "dd4d16d6cf384f79dd853a0121f679aeebdd154c5d3c8d6d3cd254c80276bb9d",
+      "reason": "本批将 firebase 升至 ^13.5.0、firebase-tools 升至 15.39.0、glob@>=14>minimatch 升至 11.0.13，并新增 firebase-tools>tar 8.1.8 override；package.json 与 pnpm-lock.yaml 按自动豁免不计入指纹，pnpm-workspace.yaml 因新增 override 触发 tooling-tests。维护指南已在上批说明新增 override 需核对并给出同类示例，现有说明仍准确；脚本、分层规则、验证入口与工作流均未改。"
+    }
+  }
 }
