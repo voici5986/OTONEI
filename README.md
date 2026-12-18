@@ -96,9 +96,9 @@ pnpm run serve
 
 发布流程：
 
-1. 完整质量门禁：锁定依赖安装、工具链一致性、Oxfmt 格式、Oxlint、TypeScript、Vitest 覆盖率、生产构建、普通/PWA E2E、依赖审计
-2. semantic-release dry-run 预演并计算下一个版本
-3. 二次确认后更新 `package.json` 与 `CHANGELOG.md`、创建 Git 提交和 Docker 兼容的 `vX.Y.Z`（可带预发布标识、不含 `+build` 元数据）标签并推送
+1. 安装锁定依赖并运行 semantic-release dry-run；没有可发布提交时立即停止，不跑完整门禁
+2. 运行 `pnpm run verify:release` 完整质量门禁：文档与维护检查、格式和 lint、类型与覆盖率、生产构建、普通/PWA E2E、生产依赖审计
+3. 再次 dry-run 确认候选版本未变化；门禁通过并确认后，更新 `package.json` 与 `CHANGELOG.md`、创建 Git 提交和 Docker 兼容的 `vX.Y.Z`（可带预发布标识、不含 `+build` 元数据）标签并推送
 
 前置要求：PowerShell 7.6+、`main` 分支、Git 工作区干净、自上一标签起存在 `fix`/`feat` 或破坏性变更提交。标签推送后，GitHub Actions 自动构建多架构 Docker 镜像推送到 GHCR，Cloudflare Pages 自动触发部署。
 

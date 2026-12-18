@@ -1,4 +1,4 @@
-﻿#Requires -Version 7.6
+#Requires -Version 7.6
 
 # OTONEI 严格校验与正式版本发布脚本
 # 用法:
@@ -244,12 +244,20 @@ function Confirm-FormalRelease {
     return $confirmation -match "^(?i:y|yes|是)$"
 }
 
-function Invoke-QualityGates {
-    # 先锁定依赖，后续步骤统一使用已安装的依赖解析结果。
+function Install-ReleaseDependencies {
+    # 先锁定依赖，后续预检与质量门禁统一使用已安装的依赖解析结果。
     Invoke-NativeStep "[准备] 校验锁文件并安装依赖" "pnpm" @(
         "install",
         "--frozen-lockfile"
     ) $root
+}
+
+function Invoke-QualityGates {
+    param([switch]$DependenciesAlreadyInstalled)
+
+    if (-not $DependenciesAlreadyInstalled) {
+        Install-ReleaseDependencies
+    }
 
     # 所有质量门禁都必须通过；发布脚本与 CI 共用同一质量契约。
     # verify:release 在任何发布写入前完成格式、类型、测试、构建、E2E 和审计。
@@ -260,10 +268,17 @@ function Invoke-QualityGates {
 }
 
 function Invoke-FormalRelease {
-    param([Parameter(Mandatory)][string]$ExpectedSourceHead)
+    param(
+        [Parameter(Mandatory)][string]$ExpectedSourceHead,
+        [Parameter(Mandatory)][string]$PreflightNextReleaseVersion
+    )
 
     $currentVersion = Get-PackageVersion
     $nextReleaseVersion = Get-NextReleaseVersion
+    if ($nextReleaseVersion -ne $PreflightNextReleaseVersion) {
+        throw "质量检查期间 semantic-release 预检版本从 v$PreflightNextReleaseVersion 变为 v$nextReleaseVersion，可能是远程分支发生变化。为避免使用过期预检结果，请重新运行发布流程。"
+    }
+
     if (-not (Confirm-FormalRelease $currentVersion $nextReleaseVersion)) {
         Write-Host "已取消创建正式版本，未修改 Git。" -ForegroundColor Yellow
         return $null
@@ -371,11 +386,16 @@ try {
     Assert-RequiredFile $lockFile
 
     $releaseSourceHead = $null
+    $preflightNextReleaseVersion = $null
     if ($mode -eq "Release") {
         $releaseSourceHead = Assert-FormalReleaseGitState
+        Install-ReleaseDependencies
+        # 先做轻量预检：没有可发布 conventional commit 或 semantic-release 预检失败时，
+        # 直接中止，不先运行完整质量门禁。
+        $preflightNextReleaseVersion = Get-NextReleaseVersion
     }
 
-    Invoke-QualityGates
+    Invoke-QualityGates -DependenciesAlreadyInstalled:($mode -eq "Release")
 
     if ($mode -eq "ValidateOnly") {
         Write-Host ""
@@ -383,7 +403,7 @@ try {
         return
     }
 
-    $releaseResult = Invoke-FormalRelease $releaseSourceHead
+    $releaseResult = Invoke-FormalRelease $releaseSourceHead $preflightNextReleaseVersion
     if (-not $releaseResult) {
         return
     }
