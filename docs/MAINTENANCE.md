@@ -134,7 +134,7 @@ GitHub Actions 均固定到完整提交 SHA，并为工作流与作业配置所�
 | 规则、代理与安全头   | `pnpm test:rules` 或代理/安全头单元测试，按实际修改选择                      | 规则需要 Java；代理在 Cloudflare、容器变更在 Docker 环境验收       |
 | PWA 与发布           | `pnpm run test:e2e:all`、生产构建                                            | 在目标部署验证 Service Worker 更新、旧客户端与离线恢复             |
 
-本地运行 `pnpm test:rules` 最低需要 Java 21，推荐 Java 25 LTS。[规则验证工作流](../.github/workflows/firestore-rules.yml) 当前使用 Java 21。升级 Firebase CLI 时，按 [Firebase 指南](guides/FIREBASE_SETUP.md)核对模拟器的 Java 版本要求。
+本地运行 `pnpm test:rules` 需要 Java 25 或更高版本。[规则验证工作流](../.github/workflows/firestore-rules.yml) 当前使用 Java 25。升级 Firebase CLI 时，按 [Firebase 指南](guides/FIREBASE_SETUP.md)核对模拟器的 Java 版本要求。
 
 可用以下命令核对同步数据约束。
 
