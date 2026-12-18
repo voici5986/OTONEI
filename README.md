@@ -81,7 +81,7 @@ pnpm run build
 pnpm run serve
 ```
 
-`lint` 和 `format:check` 现在分别使用 Oxlint 和 Oxfmt；`lint:ox`、`lint:ox:check`、`format:ox`、`format:ox:check` 保留为迁移兼容别名。
+`lint` 和 `format:check` 分别使用 Oxlint 和 Oxfmt。
 运行 `format` 写入全仓库前，仍应先审查格式 diff。
 
 ## 正式发布
